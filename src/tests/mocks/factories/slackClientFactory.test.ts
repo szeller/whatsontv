@@ -60,7 +60,7 @@ describe('slackClientFactory', () => {
       const factory = createMockSlackClientFactory(options);
       
       // Act
-      const client = factory() as MockSlackClient;
+      const client = factory();
       
       // Since we've disabled console logging in MockSlackClient to avoid test output clutter,
       // we'll just verify the client is created correctly and functions as expected

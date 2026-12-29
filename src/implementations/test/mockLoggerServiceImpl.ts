@@ -49,7 +49,7 @@ export class MockLoggerServiceImpl implements LoggerService {
     this.recordCall('debug', contextOrMessage, message);
   }
 
-  child(_context: Record<string, unknown>): LoggerService {
+  child(_context: Record<string, unknown>): MockLoggerServiceImpl {
     return new MockLoggerServiceImpl();
   }
 
