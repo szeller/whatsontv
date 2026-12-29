@@ -131,6 +131,9 @@ gh pr create --title "chore(deps): update dependencies to latest versions" --bod
 - `FORCE_COLOR=3` is built into the test scripts (forces Chalk to emit ANSI codes even without TTY)
 - `.npmrc` sets `min-release-age=7`, so installs skip versions published in the last week.
   To take an urgent security fix sooner, install it with `--min-release-age=0`
+- `packageManager` in `package.json` pins npm, and CI installs that version. Locally, run
+  `npm install -g npm@<version>` to match (npm 11.4 and older ignore `min-release-age`)
+- npm 12 blocks dependency install scripts unless `allowScripts` in `package.json` allows them
 - Run `npm audit` and `npm audit signatures` after each update
 - Use `--no-verify` flag on commits to skip pre-commit hooks (avoids TTY issues during automation)
 - Test coverage must remain above 75% threshold

@@ -19,6 +19,7 @@ A TypeScript CLI tool that fetches TV show schedules from the [TVMaze API](https
 git clone https://github.com/szeller/whatsontv.git
 cd whatsontv
 nvm use       # Node.js version from .nvmrc
+npm install -g npm@12
 npm install
 
 # Copy and customize config

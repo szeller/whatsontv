@@ -31,9 +31,14 @@ jobs:
       uses: actions/setup-node@v6
       with:
         node-version: ${{ matrix.node-version }}
+        check-latest: true
+        package-manager-cache: false
         # Temporarily disable cache to rule out cache-related lockfile issues
         # cache: npm
         # cache-dependency-path: package-lock.json
+
+    - name: Install the npm version pinned in package.json
+      run: npm install -g "$(node -p "require('./package.json').packageManager")"
 
     - name: Report Node and npm versions
       run: |

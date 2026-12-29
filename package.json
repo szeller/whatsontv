@@ -97,6 +97,13 @@
     }
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "npm": ">=12"
+  },
+  "packageManager": "npm@12.2.3",
+  "allowScripts": {
+    "esbuild": false,
+    "@parcel/watcher": false,
+    "fsevents": false
   }
 }
