@@ -227,7 +227,8 @@ The application supports two execution modes with shared business logic:
 **Build Process**:
 - Uses separate `tsconfig.lambda.json` that emits JavaScript to `dist/lambda/`
 - Lambda excludes test files and prototypes
-- Runtime: Node.js 26.x (keep in sync with `.nvmrc`, which local dev uses; CI tests 24.x and 26.x)
+- Runtime: Node.js 26.x (keep in sync with `.nvmrc` for local dev and the matrix in
+  `.github/workflows/ci.yml`)
 - Handler path: `lambda/handlers/slackHandler.handler`
 
 **Infrastructure** (`infrastructure/whatsontv-stack.ts`):
