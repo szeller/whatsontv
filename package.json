@@ -15,7 +15,7 @@
     "lint:fix": "eslint 'src/**/*.ts' --fix",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.cdk.json",
     "ci": "npm run lint && npm run typecheck && npm test",
-    "precommit": "npm run lint && npm run typecheck && npm run test:no-coverage",
+    "precommit": "npm run lint && npm run typecheck && npm run test:no-coverage -- --testPathIgnorePatterns /node_modules/ realApiTest",
     "shows": "tsx src/cli/textCli.ts",
     "slack": "tsx src/cli/slackCli.ts",
     "prepare": "husky",

@@ -35,7 +35,7 @@ npm run lint:fix          # Run ESLint with auto-fix
 ### CI/CD
 ```bash
 npm run ci                # Run full CI pipeline (lint + typecheck + test)
-npm run precommit         # Pre-commit hook (lint + typecheck + test without coverage)
+npm run precommit         # Pre-commit hook (lint + typecheck + tests, without coverage or live API)
 ```
 
 ### AWS Lambda Deployment
@@ -137,7 +137,7 @@ gh pr create --title "chore(deps): update dependencies to latest versions" --bod
 - Run `npm audit` and `npm audit signatures` after each update
 - Use `--no-verify` flag on commits to skip pre-commit hooks (avoids TTY issues during automation)
 - Test coverage must remain above 75% threshold
-- All 662 tests must pass before committing
+- All tests must pass before committing
 
 ## Architecture
 
