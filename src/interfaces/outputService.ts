@@ -1,4 +1,5 @@
 import type { Show } from '../schemas/domain.js';
+import type { ScheduleName } from './tvShowService.js';
 
 /**
  * Interface for output services that display TV show information
@@ -14,6 +15,7 @@ export interface OutputService {
    * Configuration options should be obtained from the injected ConfigService
    * 
    * @param shows List of shows to display
+   * @param unavailable Schedules that couldn't be fetched, so the list is incomplete
    */
-  renderOutput(shows: Show[]): Promise<void>;
+  renderOutput(shows: Show[], unavailable?: ScheduleName[]): Promise<void>;
 }

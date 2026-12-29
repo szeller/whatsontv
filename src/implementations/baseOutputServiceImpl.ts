@@ -1,4 +1,5 @@
 import type { OutputService } from '../interfaces/outputService.js';
+import type { ScheduleName } from '../interfaces/tvShowService.js';
 import type { ConfigService } from '../interfaces/configService.js';
 import type { ShowFormatter } from '../interfaces/showFormatter.js';
 import type { Show } from '../schemas/domain.js';
@@ -22,11 +23,22 @@ export abstract class BaseOutputServiceImpl<TOutput> implements OutputService {
   ) {}
 
   /**
+   * Describe why the list is incomplete
+   * @param unavailable Schedules that couldn't be fetched
+   * @returns The notice to show, or undefined when nothing is missing
+   */
+  private formatNotice(unavailable: ScheduleName[]): string | undefined {
+    return unavailable.length === 0
+      ? undefined
+      : `⚠️ Incomplete list: TVMaze's ${unavailable.join(' and ')} schedule is unavailable`;
+  }
+
+  /**
    * Template method pattern for rendering output
    * This method defines the workflow and delegates specific steps to subclasses
    * @param shows List of shows to display
    */
-  public async renderOutput(shows: Show[]): Promise<void> {
+  public async renderOutput(shows: Show[], unavailable: ScheduleName[] = []): Promise<void> {
     try {
       // Get date from ConfigService - standardized approach
       const date = this.configService.getDate();
@@ -38,7 +50,7 @@ export abstract class BaseOutputServiceImpl<TOutput> implements OutputService {
       
       // Abstract methods to be implemented by subclasses
       await this.renderHeader(date);
-      await this.renderContent(networkGroups, date);
+      await this.renderContent(networkGroups, date, this.formatNotice(unavailable));
       await this.renderFooter();
     } catch (error) {
       await this.handleError(error);
@@ -57,10 +69,12 @@ export abstract class BaseOutputServiceImpl<TOutput> implements OutputService {
    * Render the main content section
    * @param networkGroups Shows grouped by network
    * @param date The date for which shows are being displayed
+   * @param notice Warning to show when the list is incomplete
    */
   protected abstract renderContent(
     networkGroups: Record<string, Show[]>, 
-    date: Date
+    date: Date,
+    notice?: string
   ): Promise<void>;
   
   /**

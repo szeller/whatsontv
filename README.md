@@ -40,6 +40,8 @@ npm run slack              # Send schedule to Slack
 
 ## Configuration
 
+Command-line options override `config.json`.
+
 Create `config.json` from the example:
 
 ```json
@@ -63,6 +65,8 @@ Create `config.json` from the example:
 | `types` | Show types to include (Scripted, Reality, etc.) |
 | `networks` | Networks/streaming services to include |
 | `languages` | Languages to filter by |
+| `minAirtime` | Earliest airtime to include, as 24-hour `HH:MM` (default `18:00`) |
+| `timezone` | Timezone that decides what "today" is (default `America/Los_Angeles`) |
 | `slack.*` | Slack bot configuration (see below) |
 
 ## Slack Setup

@@ -55,10 +55,12 @@ export class SlackOutputServiceImpl extends BaseOutputServiceImpl<SlackBlock> {
    * Combines header and content into a single Slack message
    * @param networkGroups Shows grouped by network
    * @param date The date for which shows are being displayed
+   * @param notice Warning to show when the list is incomplete
    */
   protected async renderContent(
     networkGroups: Record<string, Show[]>,
-    date: Date
+    date: Date,
+    notice?: string
   ): Promise<void> {
     // Get Slack configuration options
     const slackOptions = this.configService.getSlackOptions();
@@ -77,8 +79,12 @@ export class SlackOutputServiceImpl extends BaseOutputServiceImpl<SlackBlock> {
     // Generate content blocks using the formatter
     const contentBlocks = this.showFormatter.formatNetworkGroups(networkGroups);
 
-    // Combine header and content into single message
-    const allBlocks = [dateHeaderBlock, ...contentBlocks];
+    const noticeBlocks: SlackBlock[] = notice === undefined
+      ? []
+      : [{ type: 'section', text: { type: 'mrkdwn', text: notice } }];
+
+    // Combine header, any notice and content into single message
+    const allBlocks = [dateHeaderBlock, ...noticeBlocks, ...contentBlocks];
 
     // Send single message to Slack
     await this.slackClient.sendMessage({

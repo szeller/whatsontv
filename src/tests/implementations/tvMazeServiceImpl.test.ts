@@ -288,8 +288,8 @@ describe('TvMazeServiceImpl', () => {
     });
     
     it.each([
-      { failing: 'network', surviving: 'web' },
-      { failing: 'web', surviving: 'network' }
+      { failing: 'network', surviving: 'streaming' },
+      { failing: 'streaming', surviving: 'network' }
     ])('still returns $surviving shows when the $failing schedule fails', async ({ failing }) => {
       // Arrange
       const survivingItem = failing === 'network'
@@ -297,7 +297,7 @@ describe('TvMazeServiceImpl', () => {
         : TvMazeScheduleItemBuilder.createNetworkScheduleItem();
       // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
       const getMock = jest.spyOn(mockHttpClient, 'get').mockImplementation(async (url) => {
-        const source = url.includes('/schedule/web') ? 'web' : 'network';
+        const source = url.includes('/schedule/web') ? 'streaming' : 'network';
         if (source === failing) {
           throw new Error(NETWORK_ERROR);
         }
@@ -309,12 +309,13 @@ describe('TvMazeServiceImpl', () => {
 
       // Act
       const service = new TvMazeServiceImpl(mockHttpClient, logger);
-      const shows = await service.fetchShows({ date: TEST_DATE });
+      const onUnavailable = jest.fn<(schedule: string) => void>();
+      const shows = await service.fetchShows({ date: TEST_DATE }, onUnavailable);
 
       // Assert
       expect(getMock).toHaveBeenCalledTimes(2);
       expect(shows).toHaveLength(1);
-      // The run succeeds, so this log is the only sign that a schedule is missing
+      expect(onUnavailable.mock.calls).toEqual([[failing]]);
       expect(logger.getCallsOfLevel('error')).toHaveLength(1);
     });
 

@@ -2,7 +2,7 @@
  * Base CLI application functionality
  */
 import type { ProcessOutput } from '../interfaces/processOutput.js';
-import type { TvShowService } from '../interfaces/tvShowService.js';
+import type { ScheduleName, TvShowService } from '../interfaces/tvShowService.js';
 import type { ConfigService } from '../interfaces/configService.js';
 import type { Show } from '../schemas/domain.js';
 import { handleMainError, isDirectExecution } from '../utils/errorHandling.js';
@@ -29,17 +29,21 @@ export class BaseCliApplication {
    */
   public async run(): Promise<void> {
     const showOptions = this.configService.getShowOptions();
-    const shows = await this.tvShowService.fetchShows(showOptions);
-    await this.processShows(shows);
+    const unavailable: ScheduleName[] = [];
+    const shows = await this.tvShowService.fetchShows(showOptions, schedule => {
+      unavailable.push(schedule);
+    });
+    await this.processShows(shows, unavailable);
   }
   
   /**
    * Process the fetched shows
    * @param shows The shows to process
+   * @param unavailable Schedules that couldn't be fetched
    */
-  protected async processShows(shows: Show[]): Promise<void> {
+  protected async processShows(shows: Show[], unavailable: ScheduleName[]): Promise<void> {
     // Let the OutputService handle all rendering aspects
-    await this.outputService.renderOutput(shows);
+    await this.outputService.renderOutput(shows, unavailable);
   }
 }
 

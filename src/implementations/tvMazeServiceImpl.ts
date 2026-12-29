@@ -4,7 +4,7 @@
 import { inject, injectable } from 'tsyringe';
 import type { HttpClient } from '../interfaces/httpClient.js';
 import type { LoggerService } from '../interfaces/loggerService.js';
-import type { TvShowService } from '../interfaces/tvShowService.js';
+import type { ScheduleName, TvShowService } from '../interfaces/tvShowService.js';
 import type { Show } from '../schemas/domain.js';
 import type { ShowOptions } from '../schemas/config.js';
 import {
@@ -281,10 +281,14 @@ export class TvMazeServiceImpl implements TvShowService {
   /**
    * Fetch TV shows based on the provided options
    * @param options Options for filtering shows
+   * @param onUnavailable Called for each schedule missing from an incomplete result
    * @returns Promise resolving to an array of shows
    * @throws If every schedule fails; if only one does, the other's shows are still returned
    */
-  async fetchShows(options?: Partial<ShowOptions>): Promise<Show[]> {
+  async fetchShows(
+    options?: Partial<ShowOptions>,
+    onUnavailable?: (schedule: ScheduleName) => void
+  ): Promise<Show[]> {
     // Default options
     const defaultOptions: ShowOptions = {
       date: '',
@@ -306,13 +310,15 @@ export class TvMazeServiceImpl implements TvShowService {
     const countryString = getStringOrDefault(mergedOptions.country, 'US');
 
     // Always fetch from both network and web sources
-    const urlsToFetch: string[] = [
-      getNetworkScheduleUrl(dateString, countryString),
-      getWebScheduleUrl(dateString)
+    const sources: { name: ScheduleName; url: string }[] = [
+      { name: 'network', url: getNetworkScheduleUrl(dateString, countryString) },
+      { name: 'streaming', url: getWebScheduleUrl(dateString) }
     ];
 
     // Fetch all schedules in parallel; getSchedule logs each failure
-    const results = await Promise.allSettled(urlsToFetch.map(async url => this.getSchedule(url)));
+    const results = await Promise.allSettled(
+      sources.map(async ({ url }) => this.getSchedule(url))
+    );
     const schedules = results.filter(result => result.status === 'fulfilled');
 
     if (schedules.length === 0) {
@@ -320,6 +326,12 @@ export class TvMazeServiceImpl implements TvShowService {
         .filter(result => result.status === 'rejected')
         .map(({ reason }) => formatError(reason));
       throw new Error(`Failed to fetch TV schedules: ${reasons.join('; ')}`);
+    }
+
+    for (const [index, { name }] of sources.entries()) {
+      if (results[index].status === 'rejected') {
+        onUnavailable?.(name);
+      }
     }
 
     const shows = schedules.flatMap(({ value }) => value);

@@ -226,6 +226,16 @@ describe('TextOutputServiceImpl', () => {
       expect(mockFormatter.formatNetworkGroups).toHaveBeenCalled();
     });
     
+    it('should say when a schedule is missing, even with no shows', async () => {
+      // Act
+      await service.renderOutput([], ['streaming']);
+
+      // Assert
+      expect(mockOutput.log).toHaveBeenCalledWith(
+        '⚠️ Incomplete list: TVMaze\'s streaming schedule is unavailable'
+      );
+    });
+
     it('should handle error in formatter', async () => {
       // Arrange
       mockFormatter.formatNetworkGroups.mockImplementationOnce(() => {

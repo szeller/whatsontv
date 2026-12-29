@@ -13,6 +13,7 @@ import { LambdaConfigServiceImpl } from '../../implementations/lambda/lambdaConf
 describe('ConfigService Integration Tests', () => {
   describe('CliConfigServiceImpl', () => {
     const originalConfigFile = process.env.CONFIG_FILE;
+    const originalArguments = process.argv;
     let directory: string;
 
     beforeEach(() => {
@@ -20,13 +21,19 @@ describe('ConfigService Integration Tests', () => {
       directory = mkdtempSync(path.join(tmpdir(), 'whatsontv-'));
       const configFile = path.join(directory, 'config.json');
       writeFileSync(configFile, JSON.stringify({
+        country: 'GB',
+        timezone: 'Pacific/Kiritimati',
+        minAirtime: '16:00',
         languages: ['Welsh'],
         types: ['Reality', 'Scripted']
       }));
       process.env.CONFIG_FILE = configFile;
+      process.argv = ['node', 'whatsontv'];
     });
 
     afterEach(() => {
+      jest.useRealTimers();
+      process.argv = originalArguments;
       rmSync(directory, { recursive: true });
       if (originalConfigFile === undefined) {
         delete process.env.CONFIG_FILE;
@@ -61,9 +68,33 @@ describe('ConfigService Integration Tests', () => {
       const configService = new CliConfigServiceImpl();
       const options = configService.getShowOptions();
 
-      // Neither of these is a default, so they can only come from the file
+      // None of these are defaults, so they can only come from the file
+      expect(options.country).toBe('GB');
+      expect(options.minAirtime).toBe('16:00');
       expect(options.languages).toEqual(['Welsh']);
       expect(options.types).toEqual(['Reality', 'Scripted']);
+    });
+
+    it('lets command-line options override config.json', () => {
+      process.argv = [
+        'node', 'whatsontv', '--country', 'CA', '--minAirtime', '20:00', '--date', '2025-01-15'
+      ];
+
+      const options = new CliConfigServiceImpl().getShowOptions();
+
+      expect(options).toMatchObject({
+        country: 'CA', minAirtime: '20:00', date: '2025-01-15'
+      });
+    });
+
+    it('uses the configured timezone to decide what today is', () => {
+      // Noon UTC is already the next day in Kiritimati (UTC+14)
+      jest.useFakeTimers({ now: new Date('2025-03-25T12:00:00Z') });
+
+      const configService = new CliConfigServiceImpl();
+
+      expect(configService.getShowOptions().date).toBe('2025-03-26');
+      expect(configService.getDate().getDate()).toBe(26);
     });
 
     it('returns valid CLI options', () => {
@@ -142,14 +173,11 @@ describe('ConfigService Integration Tests', () => {
       expect(Array.isArray(options.networks)).toBe(true);
     });
 
-    it('uses default config when APP_CONFIG is invalid JSON', () => {
+    it('throws when APP_CONFIG is invalid JSON', () => {
       process.env.APP_CONFIG = 'not valid json';
 
-      // Should not throw, just use defaults
-      const configService = new LambdaConfigServiceImpl();
-      const options = configService.getShowOptions();
-
-      expect(options.country).toBe('US');
+      // Defaults would post an unfiltered list
+      expect(() => new LambdaConfigServiceImpl()).toThrow('APP_CONFIG is not valid');
     });
 
     it('merges partial config with defaults', () => {

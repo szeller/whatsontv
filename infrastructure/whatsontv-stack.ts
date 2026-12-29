@@ -160,11 +160,11 @@ export class WhatsOnTvStack extends cdk.Stack {
       alarmDescription: 'Lambda function duration > 25 seconds',
       metric: dailyShowUpdatesFunction.metricDuration({
         period: cdk.Duration.minutes(5),
-        statistic: 'Average',
+        statistic: 'Maximum',
       }),
       threshold: 25000, // 25 seconds in milliseconds
       comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
-      evaluationPeriods: 2,
+      evaluationPeriods: 1, // The job runs once a day, so there is never a second period
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     });
 

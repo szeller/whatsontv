@@ -8,6 +8,7 @@ import {
   expect
 } from '@jest/globals';
 import type { ConfigService } from '../../interfaces/configService.js';
+import type { OutputService } from '../../interfaces/outputService.js';
 import { createMockProcessOutput } from '../mocks/factories/processOutputFactory.js';
 import type { Show } from '../../schemas/domain.js';
 import type { CliOptions, AppConfig } from '../../types/configTypes.js';
@@ -32,7 +33,7 @@ describe('CLI', () => {
   };
 
   const mockOutputService = {
-    renderOutput: jest.fn<(shows: Show[]) => Promise<void>>().mockResolvedValue()
+    renderOutput: jest.fn<OutputService['renderOutput']>().mockResolvedValue()
   };
 
   const mockConfigService = {
@@ -104,7 +105,7 @@ describe('CLI', () => {
 
     // Assert
     expect(mockTvShowService.fetchShows).toHaveBeenCalled();
-    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockShows);
+    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockShows, []);
   });
 
   it('should render fetched network shows', async () => {
@@ -121,7 +122,7 @@ describe('CLI', () => {
 
     // Assert
     expect(mockTvShowService.fetchShows).toHaveBeenCalled();
-    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockNetworkShows);
+    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockNetworkShows, []);
   });
 
   it('should render fetched streaming shows', async () => {
@@ -138,7 +139,7 @@ describe('CLI', () => {
 
     // Assert
     expect(mockTvShowService.fetchShows).toHaveBeenCalled();
-    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockStreamingShows);
+    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockStreamingShows, []);
   });
 
   it('should reject when fetching shows fails', async () => {

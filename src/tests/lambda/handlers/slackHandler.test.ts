@@ -22,10 +22,12 @@ const context = {
   getRemainingTimeInMillis: () => 30_000
 } as Context;
 
+const SHOW_NAME = 'Posted Show';
+
 describe('slackHandler', () => {
   const originalEnvironment = process.env;
   const scheduleItem = TvMazeScheduleItemBuilder.createNetworkScheduleItem({
-    showName: 'Posted Show'
+    showName: SHOW_NAME
   });
   const sendMessage = jest.fn<SlackClient['sendMessage']>();
   let httpClient: HttpClient;
@@ -72,7 +74,27 @@ describe('slackHandler', () => {
     expect(sendMessage).toHaveBeenCalledTimes(1);
     const [message] = sendMessage.mock.calls[0];
     expect(message.channel).toBe('test-channel');
-    expect(JSON.stringify(message.blocks)).toContain('Posted Show');
+    expect(JSON.stringify(message.blocks)).toContain(SHOW_NAME);
+  });
+
+  it('says the list is incomplete when one schedule is down', async () => {
+    // Arrange
+    // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
+    jest.spyOn(httpClient, 'get').mockImplementation(async (url) => {
+      if (url.includes('/schedule/web')) {
+        throw new Error('503');
+      }
+      return { data: [scheduleItem], status: 200, headers: {} };
+    });
+
+    // Act
+    const result = await invoke();
+
+    // Assert
+    expect(result.statusCode).toBe(200);
+    const blocks = JSON.stringify(sendMessage.mock.calls[0][0].blocks);
+    expect(blocks).toContain('streaming schedule is unavailable');
+    expect(blocks).toContain(SHOW_NAME);
   });
 
   it('throws without posting when TVMaze is down', async () => {

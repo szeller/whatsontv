@@ -57,13 +57,20 @@ export class TextOutputServiceImpl extends BaseOutputServiceImpl<string> {
    * Render the main content section
    * @param networkGroups Shows grouped by network
    * @param date The date for which shows are being displayed
+   * @param notice Warning to show when the list is incomplete
    */
   protected async renderContent(
     networkGroups: Record<string, Show[]>, 
-    _date: Date // Prefix with underscore to indicate it's not used
+    _date: Date, // Prefix with underscore to indicate it's not used
+    notice?: string
   ): Promise<void> {
     await safeResolve();
     
+    if (notice !== undefined) {
+      this.output.log(notice);
+      this.output.log('');
+    }
+
     if (Object.keys(networkGroups).length === 0) {
       this.output.log('No shows found for the specified criteria.');
       return;

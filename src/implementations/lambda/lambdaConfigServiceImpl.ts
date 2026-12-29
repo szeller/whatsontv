@@ -8,6 +8,7 @@ import type { ShowOptions } from '../../schemas/config.js';
 import type { AppConfig } from '../../types/configTypes.js';
 import { getTodayDate } from '../../utils/dateUtils.js';
 import { getDefaultConfig } from '../../utils/configUtils.js';
+import { formatError } from '../../utils/errorHandling.js';
 import { BaseConfigServiceImpl } from '../baseConfigServiceImpl.js';
 
 @injectable()
@@ -45,6 +46,7 @@ export class LambdaConfigServiceImpl extends BaseConfigServiceImpl {
   /**
    * Load app configuration from APP_CONFIG environment variable
    * Falls back to default config if not set
+   * @throws If it is set but can't be read
    * @private
    */
   private loadAppConfig(): AppConfig {
@@ -66,10 +68,9 @@ export class LambdaConfigServiceImpl extends BaseConfigServiceImpl {
           ...parsed.slack
         }
       };
-    } catch {
-      // Invalid JSON, use defaults
-      console.error('Failed to parse APP_CONFIG environment variable, using defaults');
-      return defaultConfig;
+    } catch (error) {
+      // Defaults would post an unfiltered list, so fail the run and let the alarm report it
+      throw new Error(`APP_CONFIG is not valid: ${formatError(error)}`, { cause: error });
     }
   }
 
