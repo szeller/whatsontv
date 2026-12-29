@@ -19,7 +19,6 @@ import type { TvShowService } from '../../interfaces/tvShowService.js';
 import type { HttpClient } from '../../interfaces/httpClient.js';
 import { TvMazeServiceImpl } from '../../implementations/tvMazeServiceImpl.js';
 import { createMockHttpClient } from '../mocks/factories/httpClientFactory.js';
-import { createMockTvShowService } from '../mocks/factories/tvShowServiceFactory.js';
 import { groupShowsByNetwork } from '../../utils/showUtils.js';
 import { Fixtures } from '../fixtures/index.js';
 import type { Show } from '../../schemas/domain.js';
@@ -147,69 +146,6 @@ describe('TvShowService Interface', () => {
       expect(mockHttpClient.get).toHaveBeenCalledWith(
         expect.stringContaining('web')
       );
-    });
-
-    it('filters shows by network', async () => {
-      // Create CBS shows for testing
-      const cbsShows = [
-        new ShowBuilder()
-          .withId(101)
-          .withName('CBS Show 1')
-          .withNetwork('CBS')
-          .withLanguage('English')
-          .withType('Scripted')
-          .withGenres(['Drama'])
-          .withSummary('CBS show summary')
-          .withAirtime('20:00')
-          .withEpisode(1, 1)
-          .build()
-      ];
-      
-      // Create a mock TV show service with network-specific shows
-      const mockService = createMockTvShowService({
-        showsByNetwork: {
-          'CBS': cbsShows
-        }
-      });
-      
-      // Call the method being tested with network filter
-      const result = await mockService.fetchShows({ networks: ['CBS'] });
-      
-      // Verify the result
-      expect(result).toBeDefined();
-      expect(result).toHaveLength(1);
-      
-      // All returned shows should be from CBS
-      expect(result[0].network).toBe('CBS');
-    });
-
-    it('filters shows by language', async () => {
-      // Create a mock TV show service with language-specific shows
-      const mockService = createMockTvShowService({
-        showsByLanguage: {
-          'English': [
-            new ShowBuilder()
-              .withId(7001)
-              .withName('English Show')
-              .withNetwork('ABC')
-              .withLanguage('English')
-              .withType('Scripted')
-              .withGenres(['Drama'])
-              .withSummary('English show summary')
-              .withAirtime('20:00')
-              .withEpisode(1, 1)
-              .build()
-          ]
-        }
-      });
-      
-      // Call the method being tested with language filter
-      const result = await mockService.fetchShows({ languages: ['English'] });
-      
-      // Verify the result
-      expect(result).toBeDefined();
-      expect(result).toHaveLength(1);
-      expect(result[0].language).toBe('English');
     });
   });
 });

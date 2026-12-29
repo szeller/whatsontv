@@ -58,7 +58,6 @@ export async function runCli(
   mockProcessOutput.error = (message?: string, ...arguments_: unknown[]): void => {
     if (message !== undefined) {
       stderr.push([message, ...arguments_.map(String)].join(' '));
-      exitCode = 1;
     }
     // For testing, we'll call the original to allow debugging
     originalErrorFunction(message, ...arguments_);
@@ -85,7 +84,6 @@ export async function runCli(
         stdout.push([message, ...arguments_.map(String)].join(' '));
       } else {
         stderr.push([message, ...arguments_.map(String)].join(' '));
-        exitCode = 1;
       }
     }
     // For testing, we'll call the original to allow debugging
@@ -125,6 +123,7 @@ export async function runCli(
   try {
     await createCliAppWithContainer(testContainer).run();
   } catch (error) {
+    // Like the real CLI, which exits non-zero only when the run rejects
     captureError(error, stderr);
     exitCode = 1;
   }

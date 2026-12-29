@@ -233,7 +233,7 @@ The application supports two execution modes with shared business logic:
 
 **Infrastructure** (`infrastructure/whatsontv-stack.ts`):
 - Creates Lambda function with 30s timeout, 256MB memory
-- CloudWatch Events rule for daily execution (noon UTC)
+- CloudWatch Events rule for daily execution (midnight UTC)
 - CloudWatch alarms for errors and duration
 - SNS topic for operational notifications
 - Separate stacks for dev and prod environments

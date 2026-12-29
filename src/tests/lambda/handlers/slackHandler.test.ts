@@ -24,6 +24,9 @@ const context = {
 
 describe('slackHandler', () => {
   const originalEnvironment = process.env;
+  const scheduleItem = TvMazeScheduleItemBuilder.createNetworkScheduleItem({
+    showName: 'Posted Show'
+  });
   const sendMessage = jest.fn<SlackClient['sendMessage']>();
   let httpClient: HttpClient;
   let invoke: () => Promise<APIGatewayProxyResult>;
@@ -50,7 +53,7 @@ describe('slackHandler', () => {
     jest.spyOn(console, 'error').mockImplementation(() => { /* noop */ });
     sendMessage.mockReset().mockResolvedValue();
     jest.spyOn(httpClient, 'get').mockResolvedValue({
-      data: [TvMazeScheduleItemBuilder.createNetworkScheduleItem()],
+      data: [scheduleItem],
       status: 200,
       headers: {}
     });
@@ -67,6 +70,9 @@ describe('slackHandler', () => {
     // Assert
     expect(result.statusCode).toBe(200);
     expect(sendMessage).toHaveBeenCalledTimes(1);
+    const [message] = sendMessage.mock.calls[0];
+    expect(message.channel).toBe('test-channel');
+    expect(JSON.stringify(message.blocks)).toContain('Posted Show');
   });
 
   it('throws without posting when TVMaze is down', async () => {

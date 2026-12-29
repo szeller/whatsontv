@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { container } from 'tsyringe';
 import { TvMazeServiceImpl } from '../../implementations/tvMazeServiceImpl.js';
+import { MockLoggerServiceImpl } from '../../implementations/test/mockLoggerServiceImpl.js';
 import type { HttpClient } from '../../interfaces/httpClient.js';
 import { createMockHttpClient } from '../mocks/factories/httpClientFactory.js';
 import { getTodayDate } from '../../utils/dateUtils.js';
@@ -79,6 +80,38 @@ describe('TvMazeServiceImpl', () => {
       expect(shows[0].id).toBe(100);
       expect(shows[1].id).toBe(101);
       expect(shows[2].id).toBe(102);
+    });
+
+    it('requests both schedules for the given date and country', async () => {
+      // Arrange
+      const getMock = jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
+        data: [], status: 200, headers: {}
+      });
+
+      // Act
+      await tvMazeService.fetchShows({ date: TEST_DATE, country: 'GB' });
+
+      // Assert
+      expect(getMock.mock.calls.map(([url]) => url)).toEqual([
+        `https://api.tvmaze.com/schedule?date=${TEST_DATE}&country=GB`,
+        `https://api.tvmaze.com/schedule/web?date=${TEST_DATE}`
+      ]);
+    });
+
+    it('drops duplicate episodes and shows without an episode number', async () => {
+      // Arrange
+      const episode = TvMazeScheduleItemBuilder.createNetworkScheduleItem();
+      const special = { ...episode, number: null };
+      jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
+        data: [episode, episode, special], status: 200, headers: {}
+      });
+
+      // Act
+      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
+
+      // Assert
+      expect(shows).toHaveLength(1);
+      expect(shows[0].number).toBe(episode.number);
     });
 
     it('fetches shows for today', async () => {
@@ -271,12 +304,32 @@ describe('TvMazeServiceImpl', () => {
         return { data: [survivingItem], status: 200, headers: {} };
       });
 
+      const logger = new MockLoggerServiceImpl();
+      jest.spyOn(logger, 'child').mockReturnValue(logger);
+
       // Act
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
+      const service = new TvMazeServiceImpl(mockHttpClient, logger);
+      const shows = await service.fetchShows({ date: TEST_DATE });
 
       // Assert
       expect(getMock).toHaveBeenCalledTimes(2);
       expect(shows).toHaveLength(1);
+      // The run succeeds, so this log is the only sign that a schedule is missing
+      expect(logger.getCallsOfLevel('error')).toHaveLength(1);
+    });
+
+    it('throws when no schedule item can be read', async () => {
+      // Arrange
+      jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
+        data: [{ renamed: 'format' }, { renamed: 'format' }],
+        status: 200,
+        headers: {}
+      });
+
+      // Act & Assert
+      await expect(tvMazeService.fetchShows()).rejects.toThrow(
+        'None of the 2 TVMaze schedule items could be read'
+      );
     });
 
     it('throws when every response is not a list', async () => {

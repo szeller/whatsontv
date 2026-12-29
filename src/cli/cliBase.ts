@@ -16,12 +16,10 @@ export class BaseCliApplication {
    * Create a new BaseCliApplication
    * @param tvShowService Service for fetching TV shows
    * @param configService Service for configuration
-   * @param processOutput Service for process output
    */
   constructor(
     protected readonly tvShowService: TvShowService,
     protected readonly configService: ConfigService,
-    protected readonly processOutput: ProcessOutput,
     protected readonly outputService: OutputService
   ) {}
 

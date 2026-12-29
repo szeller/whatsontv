@@ -30,13 +30,11 @@ export function createCliAppWithContainer(containerInstance: typeof container): 
   const tvShowService = containerInstance.resolve<TvShowService>('TvShowService');
   const configService = containerInstance.resolve<ConfigService>('ConfigService');
   const outputService = containerInstance.resolve<OutputService>('OutputService');
-  const processOutputFromContainer = containerInstance.resolve<ProcessOutput>('ProcessOutput');
 
   // Create the CLI application
   return new BaseCliApp(
     tvShowService,
     configService,
-    processOutputFromContainer,
     outputService
   );
 }

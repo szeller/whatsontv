@@ -7,7 +7,6 @@
 import { runCli } from './cliTestRunner.js';
 import { createMockHttpClient } from '../../mocks/factories/httpClientFactory.js';
 import type { HttpClient, HttpResponse } from '../../../interfaces/httpClient.js';
-import { getTodayDate } from '../../../utils/dateUtils.js';
 import { 
   getNetworkScheduleUrl, 
   getWebScheduleUrl, 
@@ -27,7 +26,7 @@ function findMissing(stdout: string[], names: string[]): string[] {
 }
 
 describe('CLI Integration Tests', () => {
-  const today = getTodayDate();
+  const date = '2025-03-25';
   let mockHttpClient: HttpClient;
 
   beforeEach(() => {
@@ -37,7 +36,7 @@ describe('CLI Integration Tests', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => { /* noop */ });
 
     mockHttpClient = createMockHttpClient();
-    setupTvMazeMocks(mockHttpClient, today);
+    setupTvMazeMocks(mockHttpClient, date);
   });
 
   afterEach(() => {
@@ -50,7 +49,7 @@ describe('CLI Integration Tests', () => {
 
     test('should display every network and web show by default', async () => {
       // Act
-      const result = await runCli(mockHttpClient);
+      const result = await runCli(mockHttpClient, { date });
 
       // Assert
       expect(networkNames.length).toBeGreaterThan(0);
@@ -61,7 +60,7 @@ describe('CLI Integration Tests', () => {
 
     test('should display only network shows when the web schedule is empty', async () => {
       // Arrange
-      const webUrl = getWebScheduleUrl(today);
+      const webUrl = getWebScheduleUrl(date);
       const networkData = Fixtures.tvMaze.getNetworkSchedule();
       // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
       jest.spyOn(mockHttpClient, 'get').mockImplementation(async (url) => ({
@@ -71,7 +70,7 @@ describe('CLI Integration Tests', () => {
       }));
 
       // Act
-      const result = await runCli(mockHttpClient);
+      const result = await runCli(mockHttpClient, { date });
 
       // Assert
       expect(findMissing(result.stdout, networkNames)).toEqual([]);
@@ -82,7 +81,7 @@ describe('CLI Integration Tests', () => {
   describe('Error handling', () => {
     test('should fail when every API response is malformed', async () => {
       // Set up a malformed response for the network schedule endpoint
-      const networkUrl = getNetworkScheduleUrl(today);
+      const networkUrl = getNetworkScheduleUrl(date);
       const respondMalformed = (url: string): HttpResponse<unknown> => {
         if (url === networkUrl) {
           return {
@@ -91,7 +90,7 @@ describe('CLI Integration Tests', () => {
             data: '{ "malformed": "json", missing closing bracket and quotes'
           };
         }
-        if (url === getWebScheduleUrl(today)) {
+        if (url === getWebScheduleUrl(date)) {
           return {
             status: 200,
             headers: { 'content-type': 'application/json' },
@@ -108,7 +107,7 @@ describe('CLI Integration Tests', () => {
       jest.spyOn(mockHttpClient, 'get').mockImplementation(async (url) => respondMalformed(url));
       
       // Run the CLI, which queries both endpoints
-      const result = await runCli(mockHttpClient);
+      const result = await runCli(mockHttpClient, { date });
       
       // Showing no shows would hide the outage, so the run fails and says why
       expect(result.exitCode).toBe(1);

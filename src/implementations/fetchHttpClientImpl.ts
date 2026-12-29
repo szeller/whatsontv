@@ -16,6 +16,9 @@ import type {
 import type { LoggerService } from '../interfaces/loggerService.js';
 import { z } from 'zod';
 
+// Well under the Lambda's 30-second limit, so one hung request can't use up the whole run
+const DEFAULT_TIMEOUT_MS = 10_000;
+
 /**
  * Options for configuring the KyHttpClient
  */
@@ -43,7 +46,7 @@ export class FetchHttpClientImpl implements HttpClient {
    */
   constructor(options: KyHttpClientOptions = {}) {
     const prefixUrl = options.baseUrl ?? '';
-    const timeout = options.timeout ?? 30_000;
+    const timeout = options.timeout ?? DEFAULT_TIMEOUT_MS;
     const headers = options.headers ?? {};
     
     this.isTestEnvironment = process.env.NODE_ENV === 'test' || 
@@ -237,14 +240,16 @@ export class FetchHttpClientImpl implements HttpClient {
                    contentType !== '' &&
                    contentType.includes('application/json');
 
-    if (isJson) {
-      try {
-        return await response.json();
-      } catch {
-        return await response.text();
-      }
+    const text = await response.text();
+    if (!isJson) {
+      return text;
     }
-    return await response.text();
+
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      return text;
+    }
   }
 
   /**

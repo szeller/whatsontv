@@ -33,12 +33,10 @@ function createLambdaApp(): BaseCliApp {
   const tvShowService = container.resolve<TvShowService>('TvShowService');
   const configService = container.resolve<ConfigService>('ConfigService');
   const outputService = container.resolve<OutputService>('SlackOutputService');
-  const processOutputFromContainer = container.resolve<ProcessOutput>('ProcessOutput');
 
   return new BaseCliApp(
     tvShowService,
     configService,
-    processOutputFromContainer,
     outputService
   );
 }

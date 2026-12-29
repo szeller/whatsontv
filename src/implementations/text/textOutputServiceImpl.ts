@@ -69,16 +69,12 @@ export class TextOutputServiceImpl extends BaseOutputServiceImpl<string> {
       return;
     }
     
-    try {
-      // Format the shows using the formatter
-      const formattedOutput = this.showFormatter.formatNetworkGroups(networkGroups);
-      
-      // Display each line of output
-      for (const line of formattedOutput) {
-        this.output.log(line);
-      }
-    } catch (error) {
-      this.output.error(formatError(error, 'Error: '));
+    // Format the shows using the formatter
+    const formattedOutput = this.showFormatter.formatNetworkGroups(networkGroups);
+
+    // Display each line of output
+    for (const line of formattedOutput) {
+      this.output.log(line);
     }
   }
   

@@ -1,9 +1,14 @@
-import { WebClient } from '@slack/web-api';
+import type { WebClient } from '@slack/web-api';
 import { injectable, inject } from 'tsyringe';
 import type { ConfigService } from '../../interfaces/configService.js';
 import type { LoggerService } from '../../interfaces/loggerService.js';
-import type { SlackClient, SlackMessagePayload } from '../../interfaces/slackClient.js';
+import {
+  SlackSendError,
+  type SlackClient,
+  type SlackMessagePayload
+} from '../../interfaces/slackClient.js';
 import type { SlackConfig } from '../../types/configTypes.js';
+import { createWebClient } from './webClientFactory.js';
 
 /**
  * Implementation of the SlackClient interface
@@ -39,7 +44,7 @@ export class SlackClientImpl implements SlackClient {
     // Use the factory if provided, otherwise create a new WebClient directly
     this._client = this.webClientFactory
       ? this.webClientFactory(this._options)
-      : new WebClient(this._options.token);
+      : createWebClient(this._options);
   }
 
   /**
@@ -92,7 +97,7 @@ export class SlackClientImpl implements SlackClient {
         duration: Date.now() - startTime,
         stack: error instanceof Error ? error.stack : undefined
       }, 'Failed to send Slack message');
-      throw new Error(`Failed to send Slack message: ${String(error)}`, { cause: error });
+      throw new SlackSendError(`Failed to send Slack message: ${String(error)}`, { cause: error });
     }
   }
 }

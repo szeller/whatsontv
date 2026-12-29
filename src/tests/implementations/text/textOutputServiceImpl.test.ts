@@ -163,21 +163,6 @@ describe('TextOutputServiceImpl', () => {
       expect(mockOutput.log).toHaveBeenCalledWith('No shows found for the specified criteria.');
       expect(mockFormatter.formatNetworkGroups).not.toHaveBeenCalled();
     });
-    
-    it('should handle errors in formatter', async () => {
-      // Arrange
-      const networkGroups = groupShowsByNetwork(sampleShows);
-      mockFormatter.formatNetworkGroups.mockImplementationOnce(() => {
-        throw new Error('Formatter error');
-      });
-      
-      // Act
-      await service.testRenderContent(networkGroups, new Date());
-      
-      // Assert
-      const expectedErrorMessage = 'Error: Formatter error';
-      expect(mockOutput.error).toHaveBeenCalledWith(expectedErrorMessage);
-    });
   });
   
   describe('renderFooter', () => {
@@ -247,10 +232,8 @@ describe('TextOutputServiceImpl', () => {
         throw new Error('Formatter error');
       });
       
-      // Act
-      await service.renderOutput(sampleShows);
-      
-      // Assert
+      // Act & Assert: the caller must see the failure so the CLI exits non-zero
+      await expect(service.renderOutput(sampleShows)).rejects.toThrow('Formatter error');
       const expectedErrorMessage = 'Error: Formatter error';
       expect(mockOutput.error).toHaveBeenCalledWith(expectedErrorMessage);
     });

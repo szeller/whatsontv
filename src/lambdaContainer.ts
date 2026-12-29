@@ -4,7 +4,6 @@
  */
 import 'reflect-metadata';
 import { container } from 'tsyringe';
-import { WebClient } from '@slack/web-api';
 
 // Interface imports
 import type { ConfigService } from './interfaces/configService.js';
@@ -15,13 +14,6 @@ import type { OutputService } from './interfaces/outputService.js';
 import type { SlackClient } from './interfaces/slackClient.js';
 import type { SlackShowFormatter } from './interfaces/showFormatter.js';
 import type { TvShowService } from './interfaces/tvShowService.js';
-import type { SlackConfig } from './types/configTypes.js';
-
-/**
- * Factory function that creates WebClient instances from Slack config
- */
-const createWebClient = (config: SlackConfig): WebClient =>
-  new WebClient(config.token);
 
 // Implementation imports - NO yargs dependency
 import { LambdaConfigServiceImpl } from './implementations/lambda/lambdaConfigServiceImpl.js';
@@ -31,6 +23,7 @@ import { PinoLoggerServiceImpl } from './implementations/pino/pinoLoggerServiceI
 import { SlackClientImpl } from './implementations/slack/slackClientImpl.js';
 import { SlackOutputServiceImpl } from './implementations/slack/slackOutputServiceImpl.js';
 import { SlackShowFormatterImpl } from './implementations/slack/slackShowFormatterImpl.js';
+import { createWebClient } from './implementations/slack/webClientFactory.js';
 import { TvMazeServiceImpl } from './implementations/tvMazeServiceImpl.js';
 
 /**

@@ -41,11 +41,11 @@ export class TvMazeServiceImpl implements TvShowService {
   /**
    * Generic method to fetch schedule data from any TVMaze API endpoint
    * @param url - The full URL to fetch data from
-   * @returns Promise resolving to an array of raw schedule items
+   * @returns Promise resolving to the shows in the schedule
    * @throws If the request fails or the response isn't a list
    * @private
    */
-  private async getSchedule(url: string): Promise<Record<string, unknown>[]> {
+  private async getSchedule(url: string): Promise<Show[]> {
     const startTime = Date.now();
 
     // Debug: Log the API request details
@@ -82,7 +82,7 @@ export class TvMazeServiceImpl implements TvShowService {
           statusCode: response.status
         }, 'Successfully fetched schedule from TVMaze API');
 
-        return response.data as Record<string, unknown>[];
+        return this.parseSchedule(response.data, url);
       }
 
       throw new TypeError(
@@ -98,6 +98,27 @@ export class TvMazeServiceImpl implements TvShowService {
       }, 'Failed to fetch schedule from TVMaze API');
       throw error;
     }
+  }
+
+  /**
+   * Convert raw schedule items to shows, reporting any that can't be read
+   * @param items Raw schedule items
+   * @param url The URL they came from
+   * @returns The shows that could be read
+   * @throws If no item can be read, which means the API format changed
+   */
+  private parseSchedule(items: unknown[], url: string): Show[] {
+    const shows = transformSchedule(items);
+    const unreadable = items.length - shows.length;
+
+    if (unreadable > 0) {
+      this.logger.warn({ url, unreadable, total: items.length }, 'Skipped unreadable TVMaze items');
+    }
+    if (items.length > 0 && shows.length === 0) {
+      throw new TypeError(`None of the ${items.length} TVMaze schedule items could be read`);
+    }
+
+    return shows;
   }
 
   /**
@@ -301,7 +322,7 @@ export class TvMazeServiceImpl implements TvShowService {
       throw new Error(`Failed to fetch TV schedules: ${reasons.join('; ')}`);
     }
 
-    const shows = schedules.flatMap(({ value }) => transformSchedule(value));
+    const shows = schedules.flatMap(({ value }) => value);
 
     // Always apply filters - the applyFilters method will handle empty filter arrays
     return this.applyFilters(this.deduplicateShows(shows), mergedOptions);

@@ -6,7 +6,7 @@ import { container } from 'tsyringe';
 import { SlackOutputServiceImpl } from '../../../implementations/slack/slackOutputServiceImpl.js';
 import { MockLoggerServiceImpl } from '../../../implementations/test/mockLoggerServiceImpl.js';
 import type { SlackShowFormatter } from '../../../interfaces/showFormatter.js';
-import type { SlackClient } from '../../../interfaces/slackClient.js';
+import { SlackSendError, type SlackClient } from '../../../interfaces/slackClient.js';
 import type { ConfigService } from '../../../interfaces/configService.js';
 import type { LoggerService } from '../../../interfaces/loggerService.js';
 import type { NetworkGroups } from '../../../schemas/domain.js';
@@ -132,18 +132,19 @@ describe('SlackOutputServiceImpl', () => {
       expect(mockSlackClient.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           channel: MOCK_CHANNEL,
-          text: 'Error fetching TV shows: Formatter error'
+          text: 'Error formatting TV shows: Formatter error'
         })
       );
     });
     
-    it('should handle errors when sending to Slack', async () => {
+    it('should not post an error message when Slack refused the first message', async () => {
       // Arrange
-      const error = new Error('Slack API error');
+      const error = new SlackSendError('Slack API error');
       mockSlackClient.sendMessage.mockRejectedValue(error);
 
       // Act & Assert
       await expect(outputService.renderOutput(testShows)).rejects.toThrow(error);
+      expect(mockSlackClient.sendMessage).toHaveBeenCalledTimes(1);
     });
 
     it('should handle errors when sending error message to Slack', async () => {

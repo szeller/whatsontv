@@ -8,12 +8,12 @@ import {
   expect
 } from '@jest/globals';
 import type { ConfigService } from '../../interfaces/configService.js';
-import type { ProcessOutput } from '../../interfaces/processOutput.js';
+import { createMockProcessOutput } from '../mocks/factories/processOutputFactory.js';
 import type { Show } from '../../schemas/domain.js';
 import type { CliOptions, AppConfig } from '../../types/configTypes.js';
 import type { ShowOptions } from '../../schemas/config.js';
 import { Fixtures } from '../helpers/fixtureHelper.js';
-import { BaseCliApplication as BaseCliApp } from '../../cli/cliBase.js';
+import { BaseCliApplication as BaseCliApp, runMain } from '../../cli/cliBase.js';
 
 const TEST_DATE = '2023-01-01';
 
@@ -75,11 +75,6 @@ describe('CLI', () => {
     getHelpText: jest.fn<() => string>().mockReturnValue('Help Text')
   };
 
-  const mockProcessOutput = {
-    log: jest.fn<(message: string) => void>(),
-    error: jest.fn<(message: string) => void>()
-  };
-
   // Create CLI application instance for testing
   let cliApp: BaseCliApp;
 
@@ -91,7 +86,6 @@ describe('CLI', () => {
     cliApp = new BaseCliApp(
       mockTvShowService,
       mockConfigService as unknown as ConfigService,
-      mockProcessOutput as unknown as ProcessOutput,
       mockOutputService
     );
   });
@@ -157,6 +151,16 @@ describe('CLI', () => {
     expect(mockOutputService.renderOutput).not.toHaveBeenCalled();
   });
 
+  it('should reject when rendering fails', async () => {
+    // Arrange
+    const testError = new Error('Render error');
+    mockTvShowService.fetchShows.mockResolvedValue([]);
+    mockOutputService.renderOutput.mockRejectedValueOnce(testError);
+
+    // Act & Assert
+    await expect(cliApp.run()).rejects.toThrow(testError);
+  });
+
   it('should reject when reading options fails', async () => {
     // Arrange
     const testError = new Error('Unexpected test error');
@@ -166,5 +170,38 @@ describe('CLI', () => {
 
     // Act & Assert
     await expect(cliApp.run()).rejects.toThrow(testError);
+  });
+});
+
+describe('runMain', () => {
+  const originalEnvironment = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnvironment, NODE_ENV: 'production' };
+  });
+
+  afterEach(() => {
+    process.env = originalEnvironment;
+    jest.restoreAllMocks();
+  });
+
+  it('should print the error and exit with a failure code when the app rejects', async () => {
+    // Arrange
+    const output = createMockProcessOutput();
+    const errorSpy = jest.spyOn(output, 'error');
+    const app = { run: jest.fn<() => Promise<void>>().mockRejectedValue(new Error('TVMaze down')) };
+
+    // Act
+    const exitCode = await new Promise(resolve => {
+      jest.spyOn(process, 'exit').mockImplementation(code => {
+        resolve(code);
+        return undefined as never;
+      });
+      runMain(() => app as unknown as BaseCliApp, output);
+    });
+
+    // Assert
+    expect(exitCode).toBe(1);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('TVMaze down'));
   });
 });

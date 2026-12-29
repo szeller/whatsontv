@@ -88,7 +88,7 @@ npm run cdk:deploy:dev
 npm run cdk:deploy:prod
 ```
 
-The Lambda runs daily at noon UTC via CloudWatch Events.
+The Lambda runs daily at midnight UTC via CloudWatch Events.
 
 ## Development
 
