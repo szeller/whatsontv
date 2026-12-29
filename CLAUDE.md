@@ -129,6 +129,9 @@ gh pr create --title "chore(deps): update dependencies to latest versions" --bod
 
 **Important Notes**:
 - `FORCE_COLOR=3` is built into the test scripts (forces Chalk to emit ANSI codes even without TTY)
+- `.npmrc` sets `min-release-age=7`, so installs skip versions published in the last week.
+  To take an urgent security fix sooner, install it with `--min-release-age=0`
+- Run `npm audit` and `npm audit signatures` after each update
 - Use `--no-verify` flag on commits to skip pre-commit hooks (avoids TTY issues during automation)
 - Test coverage must remain above 75% threshold
 - All 662 tests must pass before committing
@@ -221,7 +224,7 @@ The application supports two execution modes with shared business logic:
 **Build Process**:
 - Uses separate `tsconfig.lambda.json` that emits JavaScript to `dist/lambda/`
 - Lambda excludes test files and prototypes
-- Runtime: Node.js 22.x
+- Runtime: Node.js 26.x (keep in sync with `.nvmrc`, which local dev uses; CI tests 24.x and 26.x)
 - Handler path: `lambda/handlers/slackHandler.handler`
 
 **Infrastructure** (`infrastructure/whatsontv-stack.ts`):

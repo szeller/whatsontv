@@ -89,7 +89,7 @@ export class WhatsOnTvStack extends cdk.Stack {
 
     // Lambda function for daily show updates (bundled with esbuild)
     const dailyShowUpdatesFunction = new lambdaNodejs.NodejsFunction(this, 'DailyShowUpdatesFunction', {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       entry: 'src/lambda/handlers/slackHandler.ts',
       handler: 'handler',
       timeout: cdk.Duration.seconds(30),
@@ -100,7 +100,7 @@ export class WhatsOnTvStack extends cdk.Stack {
       bundling: {
         minify: false,
         sourceMap: true,
-        target: 'node22',
+        target: 'node26',
         format: lambdaNodejs.OutputFormat.ESM,
         // ESM banner needed for CJS dependencies like @slack/web-api that use require()
         banner: 'import { createRequire } from "module"; const require = createRequire(import.meta.url);',
