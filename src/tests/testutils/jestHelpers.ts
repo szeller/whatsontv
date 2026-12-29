@@ -31,9 +31,11 @@ export function createMockImplementation<T extends object>(
 ): jest.Mocked<T> {
   const mockedMethods = {} as Record<keyof T, jest.Mock>;
   for (const [key, value] of Object.entries(implementation)) {
-    mockedMethods[key as keyof T] = typeof value === 'function'
-      ? jest.fn(value as (...arguments_: unknown[]) => unknown)
-      : jest.fn(() => value);
+    mockedMethods[key as keyof T] = jest.fn(
+      typeof value === 'function'
+        ? value as (...arguments_: unknown[]) => unknown
+        : () => value
+    );
   }
 
   return mockedMethods as unknown as jest.Mocked<T>;

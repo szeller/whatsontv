@@ -137,7 +137,7 @@ describe('DateUtils', () => {
     it('handles edge cases and invalid formatting inputs', () => {
       expect(formatTimeWithPeriod('')).toBe('N/A');
       expect(formatTimeWithPeriod(null)).toBe('N/A');
-      expect(formatTimeWithPeriod()).toBe('N/A');
+      expect(formatTimeWithPeriod(undefined)).toBe('N/A');
       expect(formatTimeWithPeriod(INVALID_INPUT)).toBe('N/A');
     });
 
@@ -163,7 +163,7 @@ describe('DateUtils', () => {
     it('handles invalid inputs', () => {
       expect(isValidTime('')).toBe(false);
       expect(isValidTime(null)).toBe(false);
-      expect(isValidTime()).toBe(false);
+      expect(isValidTime(undefined)).toBe(false);
       expect(isValidTime(INVALID_INPUT)).toBe(false);
       expect(isValidTime(INVALID_TIME)).toBe(false);
     });
@@ -194,7 +194,7 @@ describe('DateUtils', () => {
       const result1 = parseDateString(INVALID_INPUT);
       const result2 = parseDateString('');
       const result3 = parseDateString(null);
-      const result4 = parseDateString();
+      const result4 = parseDateString(undefined);
 
       // We can't test exact equality since the current date might change during test execution
       // So we check if the dates are close (within 1 second)

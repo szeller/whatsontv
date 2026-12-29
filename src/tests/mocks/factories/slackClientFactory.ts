@@ -1,5 +1,4 @@
 import { MockSlackClient } from '../implementations/mockSlackClient.js';
-import type { SlackClient } from '../../../interfaces/slackClient.js';
 
 /**
  * Options for creating a mock Slack client
@@ -47,6 +46,8 @@ export function createMockSlackClient(options: SlackClientOptions = {}): MockSla
  * @param options Configuration options
  * @returns A factory function that returns mock Slack clients
  */
-export function createMockSlackClientFactory(options: SlackClientOptions = {}): () => SlackClient {
+export function createMockSlackClientFactory(
+  options: SlackClientOptions = {}
+): () => MockSlackClient {
   return () => createMockSlackClient(options);
 }

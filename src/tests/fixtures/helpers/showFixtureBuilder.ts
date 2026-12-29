@@ -148,8 +148,8 @@ export class ShowBuilder {
       // Create shows with times spread throughout the day
       const hour = Math.floor((24 / count) * index);
       const minute = 0;
-      const formattedHour = hour.toString().padStart(2, '0');
-      const formattedMinute = minute.toString().padStart(2, '0');
+      const formattedHour = String(hour).padStart(2, '0');
+      const formattedMinute = String(minute).padStart(2, '0');
       
       return new ShowBuilder()
         .withId(4000 + index)
@@ -166,9 +166,9 @@ export class ShowBuilder {
    */
   static withSpecificAirtimes(airtimes: (string | null)[]): Show[] {
     return airtimes.map((airtime, index) => {
-      const name = airtime !== null && airtime !== '' 
-        ? `Show at ${airtime}` 
-        : 'Show with no airtime';
+      const name = airtime === null || airtime === '' 
+        ? 'Show with no airtime' 
+        : `Show at ${airtime}`;
         
       return new ShowBuilder()
         .withId(4500 + index)
@@ -442,9 +442,9 @@ export const ShowFixtures = {
    */
   withDifferentLanguages(languages: (string | null)[]): Show[] {
     return languages.map((language, index) => {
-      const name = language !== null && language !== '' 
-        ? `${language} Show` 
-        : 'Unknown Language Show';
+      const name = language === null || language === '' 
+        ? 'Unknown Language Show' 
+        : `${language} Show`;
         
       return new ShowBuilder()
         .withId(7000 + index)

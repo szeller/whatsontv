@@ -13,8 +13,9 @@
     "test:no-coverage": "FORCE_COLOR=3 NODE_OPTIONS=\"--experimental-vm-modules --no-warnings\" tsx node_modules/jest/bin/jest.js --coverage=false",
     "lint": "eslint 'src/**/*.ts' --report-unused-disable-directives",
     "lint:fix": "eslint 'src/**/*.ts' --fix",
-    "ci": "npm run lint && tsc --noEmit && npm test",
-    "precommit": "npm run lint && tsc --noEmit && npm run test:no-coverage",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.cdk.json",
+    "ci": "npm run lint && npm run typecheck && npm test",
+    "precommit": "npm run lint && npm run typecheck && npm run test:no-coverage -- --testPathIgnorePatterns /node_modules/ realApiTest",
     "shows": "tsx src/cli/textCli.ts",
     "slack": "tsx src/cli/slackCli.ts",
     "prepare": "husky",
@@ -47,8 +48,8 @@
     "url": "https://github.com/szeller/whatsontv.git"
   },
   "dependencies": {
-    "@slack/web-api": "7.19.0",
-    "chalk": "^5.6.2",
+    "@slack/web-api": "^8.10.0",
+    "chalk": "^6.0.1",
     "ky": "^2.0.0",
     "pino": "^10.1.0",
     "reflect-metadata": "^0.2.2",
@@ -75,11 +76,11 @@
     "eslint-plugin-promise": "^7.2.1",
     "eslint-plugin-security": "^4.0.0",
     "eslint-plugin-sonarjs": "^4.0.0",
-    "eslint-plugin-unicorn": "^71.1.0",
+    "eslint-plugin-unicorn": "^81.0.2",
     "husky": "^9.1.7",
     "jest": "^30.2.0",
     "jest-environment-node": "^30.2.0",
-    "nock": "^14.0.10",
+    "nock": "^15.0.7",
     "ts-jest": "^29.4.5",
     "tsx": "^4.20.6",
     "typescript": "^6.0.2"
@@ -91,7 +92,19 @@
     "eslint-plugin-promise": {
       "eslint": "$eslint"
     },
-    "babel-plugin-istanbul": "^8.0.2",
-    "glob": "^13.0.0"
+    "glob": "^14.0.6",
+    "test-exclude": {
+      "minimatch": "^11.0.8"
+    }
+  },
+  "engines": {
+    "node": ">=26",
+    "npm": ">=12"
+  },
+  "packageManager": "npm@12.2.3",
+  "allowScripts": {
+    "esbuild": false,
+    "@parcel/watcher": false,
+    "fsevents": false
   }
 }

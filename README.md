@@ -18,6 +18,8 @@ A TypeScript CLI tool that fetches TV show schedules from the [TVMaze API](https
 # Clone and install
 git clone https://github.com/szeller/whatsontv.git
 cd whatsontv
+nvm use       # Node.js version from .nvmrc
+npm install -g npm@12
 npm install
 
 # Copy and customize config
@@ -37,6 +39,8 @@ npm run slack              # Send schedule to Slack
 ```
 
 ## Configuration
+
+Command-line options override `config.json`.
 
 Create `config.json` from the example:
 
@@ -61,6 +65,8 @@ Create `config.json` from the example:
 | `types` | Show types to include (Scripted, Reality, etc.) |
 | `networks` | Networks/streaming services to include |
 | `languages` | Languages to filter by |
+| `minAirtime` | Earliest airtime to include, as 24-hour `HH:MM` (default `18:00`) |
+| `timezone` | Timezone that decides what "today" is (default `America/Los_Angeles`) |
 | `slack.*` | Slack bot configuration (see below) |
 
 ## Slack Setup
@@ -86,7 +92,7 @@ npm run cdk:deploy:dev
 npm run cdk:deploy:prod
 ```
 
-The Lambda runs daily at noon UTC via CloudWatch Events.
+The Lambda runs daily at midnight UTC via CloudWatch Events.
 
 ## Development
 

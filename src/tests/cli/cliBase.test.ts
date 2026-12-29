@@ -8,12 +8,13 @@ import {
   expect
 } from '@jest/globals';
 import type { ConfigService } from '../../interfaces/configService.js';
-import type { ProcessOutput } from '../../interfaces/processOutput.js';
+import type { OutputService } from '../../interfaces/outputService.js';
+import { createMockProcessOutput } from '../mocks/factories/processOutputFactory.js';
 import type { Show } from '../../schemas/domain.js';
 import type { CliOptions, AppConfig } from '../../types/configTypes.js';
 import type { ShowOptions } from '../../schemas/config.js';
 import { Fixtures } from '../helpers/fixtureHelper.js';
-import { BaseCliApplication as BaseCliApp } from '../../cli/cliBase.js';
+import { BaseCliApplication as BaseCliApp, runMain } from '../../cli/cliBase.js';
 
 const TEST_DATE = '2023-01-01';
 
@@ -32,7 +33,7 @@ describe('CLI', () => {
   };
 
   const mockOutputService = {
-    renderOutput: jest.fn<(shows: Show[]) => Promise<void>>().mockResolvedValue()
+    renderOutput: jest.fn<OutputService['renderOutput']>().mockResolvedValue()
   };
 
   const mockConfigService = {
@@ -45,14 +46,12 @@ describe('CLI', () => {
     getEnvironment: jest.fn<() => string>().mockReturnValue('test'),
     getShowOptions: jest.fn<() => ShowOptions>().mockReturnValue({
       date: TEST_DATE,
-      country: 'US',
-      fetchSource: 'network'
+      country: 'US'
     }),
     getShowOption: jest.fn<(key: string) => unknown>().mockImplementation((key) => {
       const options = {
         date: TEST_DATE,
-        country: 'US',
-        fetchSource: 'network'
+        country: 'US'
       };
       return options[key as keyof typeof options];
     }),
@@ -77,11 +76,6 @@ describe('CLI', () => {
     getHelpText: jest.fn<() => string>().mockReturnValue('Help Text')
   };
 
-  const mockProcessOutput = {
-    log: jest.fn<(message: string) => void>(),
-    error: jest.fn<(message: string) => void>()
-  };
-
   // Create CLI application instance for testing
   let cliApp: BaseCliApp;
 
@@ -93,7 +87,6 @@ describe('CLI', () => {
     cliApp = new BaseCliApp(
       mockTvShowService,
       mockConfigService as unknown as ConfigService,
-      mockProcessOutput as unknown as ProcessOutput,
       mockOutputService
     );
   });
@@ -112,16 +105,15 @@ describe('CLI', () => {
 
     // Assert
     expect(mockTvShowService.fetchShows).toHaveBeenCalled();
-    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockShows);
+    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockShows, []);
   });
 
-  it('should show network shows when network type is requested', async () => {
+  it('should render fetched network shows', async () => {
     // Arrange
     const mockNetworkShows = Fixtures.domain.getNetworkShows();
     mockConfigService.getShowOptions.mockReturnValue({
       date: TEST_DATE,
-      country: 'US',
-      fetchSource: 'network'
+      country: 'US'
     });
     mockTvShowService.fetchShows.mockResolvedValue(mockNetworkShows);
 
@@ -130,16 +122,15 @@ describe('CLI', () => {
 
     // Assert
     expect(mockTvShowService.fetchShows).toHaveBeenCalled();
-    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockNetworkShows);
+    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockNetworkShows, []);
   });
 
-  it('should show streaming shows when streaming type is requested', async () => {
+  it('should render fetched streaming shows', async () => {
     // Arrange
     const mockStreamingShows = Fixtures.domain.getStreamingShows();
     mockConfigService.getShowOptions.mockReturnValue({
       date: TEST_DATE,
-      country: 'US',
-      fetchSource: 'web'
+      country: 'US'
     });
     mockTvShowService.fetchShows.mockResolvedValue(mockStreamingShows);
 
@@ -148,32 +139,70 @@ describe('CLI', () => {
 
     // Assert
     expect(mockTvShowService.fetchShows).toHaveBeenCalled();
-    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockStreamingShows);
+    expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockStreamingShows, []);
   });
 
-  it('should handle errors when fetching shows', async () => {
+  it('should reject when fetching shows fails', async () => {
     // Arrange
     const testError = new Error('Test error');
     mockTvShowService.fetchShows.mockRejectedValue(testError);
 
-    // Act
-    await cliApp.run();
-
-    // Assert
-    expect(mockProcessOutput.error).toHaveBeenCalledWith('Error fetching TV shows: Test error');
+    // Act & Assert
+    await expect(cliApp.run()).rejects.toThrow(testError);
+    expect(mockOutputService.renderOutput).not.toHaveBeenCalled();
   });
 
-  it('should handle unexpected errors', async () => {
+  it('should reject when rendering fails', async () => {
+    // Arrange
+    const testError = new Error('Render error');
+    mockTvShowService.fetchShows.mockResolvedValue([]);
+    mockOutputService.renderOutput.mockRejectedValueOnce(testError);
+
+    // Act & Assert
+    await expect(cliApp.run()).rejects.toThrow(testError);
+  });
+
+  it('should reject when reading options fails', async () => {
     // Arrange
     const testError = new Error('Unexpected test error');
     mockConfigService.getShowOptions.mockImplementation(() => {
       throw testError;
     });
 
+    // Act & Assert
+    await expect(cliApp.run()).rejects.toThrow(testError);
+  });
+});
+
+describe('runMain', () => {
+  const originalEnvironment = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnvironment, NODE_ENV: 'production' };
+  });
+
+  afterEach(() => {
+    process.env = originalEnvironment;
+    jest.restoreAllMocks();
+  });
+
+  it('should print the error and exit with a failure code when the app rejects', async () => {
+    // Arrange
+    const output = createMockProcessOutput();
+    const errorSpy = jest.spyOn(output, 'error');
+    const app = { run: jest.fn<() => Promise<void>>().mockRejectedValue(new Error('TVMaze down')) };
+
     // Act
-    await cliApp.run();
+    const exitCode = await new Promise(resolve => {
+      jest.spyOn(process, 'exit').mockImplementation(code => {
+        resolve(code);
+        return undefined as never;
+      });
+      runMain(() => app as unknown as BaseCliApp, output);
+    });
 
     // Assert
-    expect(mockProcessOutput.error).toHaveBeenCalledWith('Unexpected error: Unexpected test error');
+    expect(exitCode).toBe(1);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('TVMaze down'));
   });
 });

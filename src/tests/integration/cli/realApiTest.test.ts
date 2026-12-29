@@ -1,159 +1,71 @@
 /**
- * Real API Integration Test
- * 
- * This test uses the real TVMaze API to verify that the application can
- * correctly process actual API responses through the CLI interface.
- * It keeps console output mocked for stability and test isolation.
+ * Live TVMaze API contract test
+ *
+ * The app skips items it can't parse and falls back to defaults for missing fields, so an API
+ * change would quietly produce missing or "Unknown" shows. This calls the real API to catch that.
+ * It runs in CI but not in the commit hook, so commits don't depend on TVMaze being reachable.
  */
-import { container } from '../../../textCliContainer.js';
+import 'reflect-metadata';
+import { describe, expect, it } from '@jest/globals';
 import { FetchHttpClientImpl } from '../../../implementations/fetchHttpClientImpl.js';
-import { TvMazeServiceImpl } from '../../../implementations/tvMazeServiceImpl.js';
-import type { HttpClient } from '../../../interfaces/httpClient.js';
-import type { TvShowService } from '../../../interfaces/tvShowService.js';
-import type { TextShowFormatter } from '../../../interfaces/showFormatter.js';
-import type { ConfigService } from '../../../interfaces/configService.js';
+import type { Show } from '../../../schemas/domain.js';
 import { getTodayDate } from '../../../utils/dateUtils.js';
-import { groupShowsByNetwork } from '../../../utils/showUtils.js';
-import { 
-  createMockConfigService 
-} from '../../mocks/factories/configServiceFactory.js';
-import { describe, expect, test, beforeEach, afterEach } from '@jest/globals';
+import {
+  getNetworkScheduleUrl,
+  getWebScheduleUrl,
+  transformScheduleItem
+} from '../../../utils/tvMazeUtils.js';
 
-describe('Real API Integration Test', () => {
-  // Original services
-  let originalHttpClient: HttpClient;
-  let originalTvShowService: TvShowService;
-  let originalConfigService: ConfigService | null = null;
-  
-  // Real HTTP client for API calls
-  let realHttpClient: FetchHttpClientImpl;
-  let tvShowService: TvShowService;
-  let formatter: TextShowFormatter;
-  
-  beforeEach(() => {
-    // Save original services
-    originalHttpClient = container.resolve<HttpClient>('HttpClient');
-    originalTvShowService = container.resolve<TvShowService>('TvShowService');
-    
-    // Try to get the original ConfigService, but don't fail if it can't be resolved
-    try {
-      originalConfigService = container.resolve<ConfigService>('ConfigService');
-    } catch {
-      // If we can't resolve it, that's fine - we'll register our mock anyway
-      originalConfigService = null;
-    }
-    
-    // Create real HTTP client
-    realHttpClient = new FetchHttpClientImpl();
-    
-    // Create real TV show service that uses the real HTTP client
-    tvShowService = new TvMazeServiceImpl(realHttpClient);
-    
-    // Create a mock config service with integration test settings (no Jest mocks)
-    const mockConfigService = createMockConfigService({
-      showOptions: {
-        date: getTodayDate(),
-        country: 'US',
-        types: ['Scripted', 'Reality'],
-        networks: [],
-        languages: ['English']
-      },
-      enhanceWithJestMocks: false
-    });
-    
-    // Register services in the container
-    container.register('HttpClient', { useValue: realHttpClient });
-    container.register('TvShowService', { useValue: tvShowService });
-    container.register('ConfigService', { useValue: mockConfigService });
-    
-    // Get formatter
-    formatter = container.resolve<TextShowFormatter>('TextShowFormatter');
-  });
-  
-  afterEach(() => {
-    // Restore original services
-    container.register('HttpClient', { useValue: originalHttpClient });
-    container.register('TvShowService', { useValue: originalTvShowService });
-    
-    // Only restore the original ConfigService if we had one
-    if (originalConfigService !== null) {
-      container.register('ConfigService', { useValue: originalConfigService });
-    }
-  });
-  
-  test('should fetch network schedule from real TVMaze API', async () => {
-    // Skip the CLI execution and test the components directly
-    const options = {
-      date: getTodayDate(),
-      country: 'US',
-      fetch: 'network',
-      types: ['Scripted', 'Reality'],
-      networks: [],
-      languages: ['English']
-    };
-    
-    // Act - fetch shows directly using the service
-    const shows = await tvShowService.fetchShows(options);
-    
+const API_TIMEOUT_MS = 30_000;
+
+/**
+ * Fetch a schedule and transform it, requiring that every item can be parsed
+ */
+async function fetchLiveShows(url: string): Promise<Show[]> {
+  const { data } = await new FetchHttpClientImpl().get<unknown[]>(url);
+  expect(data.length).toBeGreaterThan(0);
+
+  const results = data.map(item => ({ item, show: transformScheduleItem(item) }));
+  expect(results.filter(({ show }) => show === null).map(({ item }) => item)).toEqual([]);
+
+  return results.map(({ show }) => show).filter(show => show !== null);
+}
+
+/**
+ * Find shows where a field that is always present in real data fell back to its default
+ */
+function findFallbackShows(shows: Show[]): Show[] {
+  return shows.filter(({ id, name, type, network }) =>
+    id === 0 || name === 'Unknown Show' || type === 'unknown' || network === 'Unknown Network'
+  );
+}
+
+/**
+ * Require fields that individual shows may lack to be present on at least some shows
+ */
+function expectOptionalFieldsUsed(shows: Show[]): void {
+  expect(shows.some(({ language }) => language !== null)).toBe(true);
+  expect(shows.some(({ genres }) => genres.length > 0)).toBe(true);
+  expect(shows.some(({ season, number }) => season > 0 && number > 0)).toBe(true);
+}
+
+describe('Live TVMaze API', () => {
+  it('returns a network schedule the app can fully parse', async () => {
+    // Act
+    const shows = await fetchLiveShows(getNetworkScheduleUrl(getTodayDate(), 'US'));
+
     // Assert
-    expect(shows).toBeDefined();
-    expect(shows.length).toBeGreaterThan(0);
-    
-    // Group shows by network before formatting
-    const networkGroups = groupShowsByNetwork(shows);
-    
-    // Test formatter with the real data
-    const formatted = formatter.formatNetworkGroups(networkGroups);
-    expect(formatted.length).toBeGreaterThan(0);
-  }, 30_000); // Increase timeout for API call
-  
-  test('should fetch web schedule from real TVMaze API', async () => {
-    // Skip the CLI execution and test the components directly
-    const options = {
-      date: getTodayDate(),
-      fetch: 'web',
-      types: ['Scripted', 'Reality'],
-      languages: ['English']
-    };
-    
-    // Act - fetch shows directly using the service
-    const shows = await tvShowService.fetchShows(options);
-    
-    // Assert
-    expect(shows).toBeDefined();
-    expect(shows.length).toBeGreaterThan(0);
-    
-    // Group shows by network before formatting
-    const networkGroups = groupShowsByNetwork(shows);
-    
-    // Test formatter with the real data
-    const formatted = formatter.formatNetworkGroups(networkGroups);
-    expect(formatted.length).toBeGreaterThan(0);
-  }, 30_000); // Increase timeout for API call
-  
-  test('should fetch all shows with filtering', async () => {
-    // Skip the CLI execution and test the components directly
-    const options = {
-      date: getTodayDate(),
-      country: 'US',
-      fetch: 'all',
-      types: ['Scripted', 'Reality'],
-      networks: [],
-      languages: ['English']
-    };
-    
-    // Act - fetch shows directly using the service
-    const shows = await tvShowService.fetchShows(options);
-    
-    // Assert
-    expect(shows).toBeDefined();
-    expect(shows.length).toBeGreaterThan(0);
-    
-    // Group shows by network before formatting
-    const networkGroups = groupShowsByNetwork(shows);
-    
-    // Test formatter with the real data
-    const formatted = formatter.formatNetworkGroups(networkGroups);
-    expect(formatted.length).toBeGreaterThan(0);
-  }, 30_000); // Increase timeout for API call
+    expect(findFallbackShows(shows)).toEqual([]);
+    expectOptionalFieldsUsed(shows);
+    expect(shows.some(({ airtime }) => airtime !== null)).toBe(true);
+  }, API_TIMEOUT_MS);
+
+  it('returns a streaming schedule the app can fully parse', async () => {
+    // Act
+    const shows = await fetchLiveShows(getWebScheduleUrl(getTodayDate()));
+
+    // Assert (streaming shows often have no airtime)
+    expect(findFallbackShows(shows)).toEqual([]);
+    expectOptionalFieldsUsed(shows);
+  }, API_TIMEOUT_MS);
 });

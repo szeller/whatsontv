@@ -126,6 +126,8 @@ const sonarjsOverrides = {
 const unicornRules = {
   ...unicornPlugin.configs.recommended.rules,
   'unicorn/filename-case': 'off',          // Project uses camelCase filenames
+  // Strips the conventional leading `*` from every JSDoc line, which editors re-insert
+  'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
   'unicorn/no-null': 'off',               // Conflicts with Zod nullable() patterns
   'unicorn/no-array-sort': 'off',         // .toSorted() copies; in-place sort is intentional
   'unicorn/prevent-abbreviations': 'off',  // Too aggressive for our codebase

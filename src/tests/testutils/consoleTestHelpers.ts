@@ -31,11 +31,7 @@ export function createMockConsole(): ProcessOutput & { getOutput: () => string[]
     },
     logWithLevel: (level: 'log' | 'error', message?: string, ...arguments_: unknown[]): void => {
       if (message !== undefined) {
-        if (level === 'log') {
-          output.push(message);
-        } else {
-          output.push(`ERROR: ${message} ${arguments_.join(' ')}`);
-        }
+        output.push(level === 'log' ? message : `ERROR: ${message} ${arguments_.join(' ')}`);
       }
     },
     getOutput: (): string[] => output

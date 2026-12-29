@@ -72,11 +72,9 @@ describe('FetchHttpClientImpl', () => {
       });
       
       expect(capturedUrl).toBeDefined();
-      if (capturedUrl) {
-        const parameters = capturedUrl.searchParams;
-        expect(parameters.get('q')).toBe('test');
-        expect(parameters.get('page')).toBe('1');
-      }
+      const parameters = capturedUrl?.searchParams;
+      expect(parameters?.get('q')).toBe('test');
+      expect(parameters?.get('page')).toBe('1');
     });
 
     it('should handle custom headers', async () => {
@@ -149,29 +147,13 @@ describe('FetchHttpClientImpl', () => {
     });
     
     it('should handle invalid JSON responses', async () => {
-      // The implementation has special handling for test URLs in the test environment
-      // We need to use a URL that doesn't trigger those special cases
-      
-      // First, let's spy on the kyInstance.get method to intercept the call
       // @ts-expect-error - accessing private property for testing
-      // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
-      const getSpy = jest.spyOn(client.kyInstance, 'get').mockImplementation(async () => {
-        // Return a response with a modified json method that throws an error
-        const mockResponse = new Response('{ "broken": "json"', {
+      const getSpy = jest.spyOn(client.kyInstance, 'get').mockResolvedValue(
+        new Response('{ "broken": "json"', {
           status: 200,
           headers: { [CONTENT_TYPE_HEADER]: 'application/json' }
-        });
-        
-        // Create a clone that we can modify
-        const responseClone = mockResponse.clone();
-        
-        // Create spies for the response methods
-        jest.spyOn(responseClone, 'json').mockImplementation(() => {
-          throw new Error('Invalid JSON');
-        });
-        
-        return responseClone;
-      });
+        })
+      );
       
       const result = await client.get<unknown>('shows/with-invalid-json');
       

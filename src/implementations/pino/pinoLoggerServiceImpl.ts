@@ -3,7 +3,9 @@ import pino, { Logger } from 'pino';
 import { hostname } from 'node:os';
 import { LoggerService } from '../../interfaces/loggerService.js';
 
-/** Dispatch a log call to the appropriate pino method */
+/**
+ * Dispatch a log call to the appropriate pino method
+ */
 function logMessage(
   logger: Logger,
   level: 'info' | 'warn' | 'error' | 'debug',

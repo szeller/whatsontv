@@ -9,19 +9,29 @@ import { createTypedMock } from '../../testutils/jestHelpers.js';
  * Options for creating a mock config service
  */
 export interface ConfigServiceOptions extends MockOptions<ConfigService> {
-  /** Show options configuration */
+  /**
+   * Show options configuration
+   */
   showOptions?: Partial<ShowOptions>;
   
-  /** CLI options configuration */
+  /**
+   * CLI options configuration
+   */
   cliOptions?: Partial<CliOptions>;
   
-  /** App configuration */
+  /**
+   * App configuration
+   */
   appConfig?: Partial<AppConfig>;
   
-  /** Slack configuration (will be merged with appConfig.slack) */
+  /**
+   * Slack configuration (will be merged with appConfig.slack)
+   */
   slackConfig?: Partial<SlackConfig>;
   
-  /** Whether to enhance with Jest mocks (default: true) */
+  /**
+   * Whether to enhance with Jest mocks (default: true)
+   */
   enhanceWithJestMocks?: boolean;
 }
 
@@ -62,16 +72,16 @@ export function createMockConfigService(options: ConfigServiceOptions = {}): Tes
   }
   
   // Create the config service with the provided options
-  const configService = new TestConfigServiceImpl(
-    options.showOptions ?? {},
-    options.cliOptions ?? {},
+  const configService = new TestConfigServiceImpl({
     appConfig,
+    showOptions: options.showOptions,
+    cliOptions: options.cliOptions,
     // Ensure slackOptions has all required properties
-    {
+    slackOptions: {
       ...defaultSlackConfig,
       ...options.slackConfig
     }
-  );
+  });
   
   // By default, enhance with Jest mocks unless explicitly disabled
   const shouldEnhanceWithJestMocks = options.enhanceWithJestMocks !== false;

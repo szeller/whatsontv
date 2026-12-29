@@ -22,7 +22,7 @@ describe('stringUtils', () => {
     });
 
     it('should return true for undefined', () => {
-      expect(isEmptyString()).toBe(true);
+      expect(isEmptyString(undefined)).toBe(true);
     });
 
     it('should return true for empty string', () => {
@@ -52,7 +52,7 @@ describe('stringUtils', () => {
     });
 
     it('should return false for undefined', () => {
-      expect(hasContent()).toBe(false);
+      expect(hasContent(undefined)).toBe(false);
     });
 
     it('should return false for empty string', () => {
@@ -82,7 +82,7 @@ describe('stringUtils', () => {
     });
 
     it('should return true for undefined', () => {
-      expect(isEmptyArray()).toBe(true);
+      expect(isEmptyArray(undefined)).toBe(true);
     });
 
     it('should return true for empty array', () => {
@@ -109,7 +109,7 @@ describe('stringUtils', () => {
     });
 
     it('should return false for undefined', () => {
-      expect(hasElements()).toBe(false);
+      expect(hasElements(undefined)).toBe(false);
     });
 
     it('should return false for empty array', () => {
@@ -126,11 +126,13 @@ describe('stringUtils', () => {
 
     it('should narrow type correctly', () => {
       const array: string[] | null = ['test'];
-      if (hasElements(array)) {
-        // TypeScript should know arr is string[] here
-        expect(array).toHaveLength(1);
-        expect(array[0].toUpperCase()).toBe('TEST');
+      if (!hasElements(array)) {
+        throw new Error('Expected hasElements to accept a non-empty array');
       }
+
+      // TypeScript should know arr is string[] here
+      expect(array).toHaveLength(1);
+      expect(array[0].toUpperCase()).toBe('TEST');
     });
   });
 

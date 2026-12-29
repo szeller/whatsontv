@@ -1,4 +1,11 @@
 /**
+ * Slack did not accept a message
+ */
+export class SlackSendError extends Error {
+  override readonly name = 'SlackSendError';
+}
+
+/**
  * Interface for a client that can send messages to Slack
  */
 export interface SlackClient {

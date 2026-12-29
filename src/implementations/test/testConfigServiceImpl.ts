@@ -7,6 +7,16 @@ import type { ShowOptions } from '../../schemas/config.js';
 import type { CliOptions, AppConfig, SlackConfig } from '../../types/configTypes.js';
 import { parseDateString } from '../../utils/dateUtils.js';
 
+/**
+ * Configuration overrides; anything omitted falls back to a test default
+ */
+export interface TestConfigServiceOptions {
+  showOptions?: Partial<ShowOptions>;
+  cliOptions?: Partial<CliOptions>;
+  appConfig?: Partial<AppConfig>;
+  slackOptions?: Partial<SlackConfig>;
+}
+
 export class TestConfigServiceImpl implements ConfigService {
   private showOptions: ShowOptions;
   private cliOptions: CliOptions;
@@ -15,17 +25,14 @@ export class TestConfigServiceImpl implements ConfigService {
 
   /**
    * Create a new TestConfigServiceImpl
-   * @param showOptions Show options configuration
-   * @param cliOptions CLI-specific options
-   * @param appConfig Application configuration
-   * @param slackOptions Slack configuration options
+   * @param options Configuration overrides
    */
-  constructor(
-    showOptions: Partial<ShowOptions> = {}, 
-    cliOptions: Partial<CliOptions> = {},
-    appConfig: Partial<AppConfig> = {},
-    slackOptions: Partial<SlackConfig> = {}
-  ) {
+  constructor({
+    showOptions = {},
+    cliOptions = {},
+    appConfig = {},
+    slackOptions = {}
+  }: TestConfigServiceOptions = {}) {
     // Initialize show options with defaults
     this.showOptions = {
       date: showOptions.date ?? '2025-03-25',

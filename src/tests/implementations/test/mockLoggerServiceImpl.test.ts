@@ -135,8 +135,8 @@ describe('MockLoggerServiceImpl', () => {
       expect(mockLogger.calls[0].message).toBe('Parent message');
       
       // Child logger has its own call history
-      expect((childLogger as MockLoggerServiceImpl).calls).toHaveLength(1);
-      expect((childLogger as MockLoggerServiceImpl).calls[0].message).toBe('Child message');
+      expect(childLogger.calls).toHaveLength(1);
+      expect(childLogger.calls[0].message).toBe('Child message');
     });
   });
 

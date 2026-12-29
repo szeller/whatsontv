@@ -44,36 +44,37 @@ export class MockSlackClient implements SlackClient {
     await new Promise<void>(resolve => { globalThis.setTimeout(resolve, 0); });
     
     // Handle debug output based on mode
-    if (this.debugMode !== 'none') {
-      const logMessages = [
-        '--- MockSlackClient: Message Sent ---',
-        `Channel: ${payload.channel}`,
-        `Text: ${payload.text}`
-      ];
-      
-      // Check for blocks
-      const hasBlocks = payload.blocks !== undefined &&
-                        payload.blocks.length > 0;
-      if (hasBlocks) {
-        logMessages.push(`Blocks: ${JSON.stringify(payload.blocks, null, 2)}`);
-      }
-      
-      // Check for username
-      const hasUsername = payload.username !== undefined &&
-                          payload.username !== '';
-      if (hasUsername) {
-        logMessages.push(`Username: ${payload.username}`);
-      }
-      
-      logMessages.push('--- End of MockSlackClient Message ---');
-      
-      if (this.debugMode === 'console') {
-        for (const message of logMessages) { console.log(message); }
-      } else {
-        this.debugLogs.push(...logMessages);
-      }
+    if (this.debugMode === 'none') {
+      return;
     }
 
+    const logMessages = [
+      '--- MockSlackClient: Message Sent ---',
+      `Channel: ${payload.channel}`,
+      `Text: ${payload.text}`
+    ];
+    
+    // Check for blocks
+    const hasBlocks = payload.blocks !== undefined &&
+                      payload.blocks.length > 0;
+    if (hasBlocks) {
+      logMessages.push(`Blocks: ${JSON.stringify(payload.blocks, null, 2)}`);
+    }
+    
+    // Check for username
+    const hasUsername = payload.username !== undefined &&
+                        payload.username !== '';
+    if (hasUsername) {
+      logMessages.push(`Username: ${payload.username}`);
+    }
+    
+    logMessages.push('--- End of MockSlackClient Message ---');
+    
+    if (this.debugMode === 'console') {
+      for (const message of logMessages) { console.log(message); }
+    } else {
+      this.debugLogs.push(...logMessages);
+    }
   }
   
   /**

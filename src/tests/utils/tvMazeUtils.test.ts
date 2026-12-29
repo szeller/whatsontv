@@ -183,7 +183,7 @@ describe('TVMaze Utils', () => {
     
     it('should handle undefined input gracefully', () => {
       // Act
-      const result = transformScheduleItem();
+      const result = transformScheduleItem(undefined);
       
       // Assert
       expect(result).toBeNull();

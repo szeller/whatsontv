@@ -36,7 +36,7 @@ export class SlackShowFormatterImpl extends BaseShowFormatterImpl<SlackBlock>
     const bullets: string[] = [];
 
     for (const show of sortedShows) {
-      const showId = show.id.toString();
+      const showId = String(show.id);
       if (processedShowIds.has(showId)) {
         continue;
       }

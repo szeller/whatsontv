@@ -1,241 +1,41 @@
 /**
- * Lambda Handler Tests - Completely Isolated
- * 
- * Tests for the Slack Lambda handler that are completely isolated from external services.
- * These tests focus on the Lambda handler logic without making any real API calls.
+ * Slack app tests that are isolated from TVMaze and Slack
  */
-import { describe, expect, test, beforeEach, afterEach, jest } from '@jest/globals';
+import { describe, expect, test } from '@jest/globals';
 import { container } from '../../../slackContainer.js';
-import { createMockProcessOutput } from '../../mocks/factories/processOutputFactory.js';
-import { createMockConfigService } from '../../mocks/factories/configServiceFactory.js';
-import { createMockSlackClient } from '../../mocks/factories/slackClientFactory.js';
 import { createSlackAppWithContainer } from '../../../cli/slackCli.js';
-import { getTodayDate } from '../../../utils/dateUtils.js';
+import { TvMazeServiceImpl } from '../../../implementations/tvMazeServiceImpl.js';
+import { createMockConfigService } from '../../mocks/factories/configServiceFactory.js';
+import { createMockHttpClient } from '../../mocks/factories/httpClientFactory.js';
+import { createMockProcessOutput } from '../../mocks/factories/processOutputFactory.js';
+import { createMockSlackClient } from '../../mocks/factories/slackClientFactory.js';
+import { TvMazeScheduleItemBuilder } from '../../fixtures/helpers/tvMazeFixtureBuilder.js';
 
-const SLACK_TOKEN_REQUIRED_ERROR = 'SLACK_TOKEN environment variable is required but not set';
-const SLACK_CHANNEL_REQUIRED_ERROR = 'SLACK_CHANNEL environment variable is required but not set';
-const VALID_TOKEN = 'test-token';
-
-function validateEnvironmentVariables(slackToken?: string, slackChannel?: string): void {
-  if (slackToken === undefined || slackToken.trim() === '') {
-    throw new Error(SLACK_TOKEN_REQUIRED_ERROR);
-  }
-  if (slackChannel === undefined || slackChannel.trim() === '') {
-    throw new Error(SLACK_CHANNEL_REQUIRED_ERROR);
-  }
-}
-
-describe('Lambda Handler Logic - Isolated Tests', () => {
-  beforeEach(() => {
-    // Mock console methods to suppress output during tests
-    jest.spyOn(console, 'log').mockImplementation(() => { /* noop */ });
-    jest.spyOn(console, 'error').mockImplementation(() => { /* noop */ });
-    jest.spyOn(console, 'warn').mockImplementation(() => { /* noop */ });
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
-  describe('Slack App Creation with Test Container', () => {
-    test('should create Slack app with mocked services successfully', () => {
-      // Create test container with all mocked services
-      const testContainer = container.createChildContainer();
-
-      // Create mock services to prevent any real API calls
-      const mockProcessOutput = createMockProcessOutput();
-      const mockConfigService = createMockConfigService({
-        showOptions: {
-          date: getTodayDate(),
-          country: 'US',
-          types: [],
-          networks: [],
-          genres: [],
-          languages: [],
-          fetchSource: 'network'
-        },
-        cliOptions: {
-          debug: false,
-          groupByNetwork: true
-        },
-        enhanceWithJestMocks: false
-      });
-      const mockSlackClient = createMockSlackClient();
-
-      // Register all services in test container to ensure complete isolation
-      testContainer.register('ProcessOutput', { useValue: mockProcessOutput });
-      testContainer.register('ConfigService', { useValue: mockConfigService });
-      testContainer.register('SlackClient', { useValue: mockSlackClient });
-
-      // Create Slack app using test container (no real API calls)
-      const app = createSlackAppWithContainer(testContainer);
-
-      // Verify app was created successfully
-      expect(app).toBeDefined();
-      expect(typeof app.run).toBe('function');
+describe('Slack app', () => {
+  test('should post the fetched shows without calling external services', async () => {
+    // Arrange
+    const item = TvMazeScheduleItemBuilder.createNetworkScheduleItem({ showName: 'Isolated Show' });
+    const mockSlackClient = createMockSlackClient();
+    const testContainer = container.createChildContainer();
+    testContainer.register('ProcessOutput', { useValue: createMockProcessOutput() });
+    testContainer.register('ConfigService', {
+      useValue: createMockConfigService({ enhanceWithJestMocks: false })
     });
-
-    test('should run Slack app without making external API calls', async () => {
-      // Create test container with all mocked services
-      const testContainer = container.createChildContainer();
-
-      // Create mock services
-      const mockProcessOutput = createMockProcessOutput();
-      const mockConfigService = createMockConfigService({
-        showOptions: {
-          date: getTodayDate(),
-          country: 'US',
-          types: [],
-          networks: [],
-          genres: [],
-          languages: [],
-          fetchSource: 'network'
-        },
-        cliOptions: {
-          debug: false,
-          groupByNetwork: true
-        },
-        enhanceWithJestMocks: false
-      });
-      const mockSlackClient = createMockSlackClient();
-
-      // Register services to prevent real API calls
-      testContainer.register('ProcessOutput', { useValue: mockProcessOutput });
-      testContainer.register('ConfigService', { useValue: mockConfigService });
-      testContainer.register('SlackClient', { useValue: mockSlackClient });
-
-      // Create and run Slack app
-      const app = createSlackAppWithContainer(testContainer);
-      
-      // This should complete without making any real API calls
-      await expect(app.run()).resolves.not.toThrow();
-
-      // Verify that the app ran successfully without throwing errors
-      // (The mock Slack client prevents any real API calls)
+    testContainer.register('SlackClient', { useValue: mockSlackClient });
+    testContainer.register('HttpClient', {
+      useValue: createMockHttpClient({
+        defaultResponse: { data: [item], status: 200, headers: {} }
+      })
     });
-  });
+    // The app container's singleton would keep its own HTTP client
+    testContainer.register('TvShowService', { useClass: TvMazeServiceImpl });
 
-  describe('Environment Variable Validation', () => {
-    test('should validate required environment variables', () => {
-      // Test missing token
-      expect(() => { validateEnvironmentVariables(undefined, '#test'); }).toThrow(
-        SLACK_TOKEN_REQUIRED_ERROR
-      );
-      
-      // Test empty token
-      expect(() => { validateEnvironmentVariables('', '#test'); }).toThrow(
-        SLACK_TOKEN_REQUIRED_ERROR
-      );
-      
-      // Test missing channel
-       
-      expect(() => { validateEnvironmentVariables(VALID_TOKEN); }).toThrow(
-        SLACK_CHANNEL_REQUIRED_ERROR
-      );
-      
-      // Test empty channel
-      expect(() => { validateEnvironmentVariables(VALID_TOKEN, ''); }).toThrow(
-        SLACK_CHANNEL_REQUIRED_ERROR
-      );
-      
-      // Test valid values
-      expect(() => { validateEnvironmentVariables(VALID_TOKEN, '#test-channel'); }).not.toThrow();
-    });
-  });
+    // Act
+    await createSlackAppWithContainer(testContainer).run();
 
-  describe('Lambda Response Format', () => {
-    test('should format success response correctly', () => {
-      const createSuccessResponse = (requestId: string): {
-        statusCode: number;
-        body: string;
-      } => ({
-        statusCode: 200,
-        body: JSON.stringify({
-          message: 'TV shows successfully processed and sent to Slack',
-          requestId: requestId
-        })
-      });
-
-      const response = createSuccessResponse('test-request-123');
-      
-      expect(response.statusCode).toBe(200);
-      expect(typeof response.body).toBe('string');
-      
-      const body = JSON.parse(response.body);
-      expect(body.message).toBe('TV shows successfully processed and sent to Slack');
-      expect(body.requestId).toBe('test-request-123');
-    });
-
-    test('should format error response correctly', () => {
-      const createErrorResponse = (
-        error: Error, 
-        requestId: string
-      ): {
-        statusCode: number;
-        body: string;
-      } => ({
-        statusCode: 500,
-        body: JSON.stringify({
-          error: error.message,
-          message: 'Failed to process TV shows',
-          requestId: requestId
-        })
-      });
-
-      const testError = new Error('Test error message');
-      const response = createErrorResponse(testError, 'test-request-456');
-      
-      expect(response.statusCode).toBe(500);
-      expect(typeof response.body).toBe('string');
-      
-      const body = JSON.parse(response.body);
-      expect(body.error).toBe('Test error message');
-      expect(body.message).toBe('Failed to process TV shows');
-      expect(body.requestId).toBe('test-request-456');
-    });
-  });
-
-  describe('Service Registration', () => {
-    test('should register and resolve all services correctly', () => {
-      // Create test container
-      const testContainer = container.createChildContainer();
-
-      // Create and register mock services
-      const mockProcessOutput = createMockProcessOutput();
-      const mockConfigService = createMockConfigService({
-        showOptions: {
-          date: getTodayDate(),
-          country: 'US',
-          types: [],
-          networks: [],
-          genres: [],
-          languages: [],
-          fetchSource: 'network'
-        },
-        cliOptions: {
-          debug: false,
-          groupByNetwork: true
-        },
-        enhanceWithJestMocks: false
-      });
-      const mockSlackClient = createMockSlackClient();
-
-      testContainer.register('ProcessOutput', { useValue: mockProcessOutput });
-      testContainer.register('ConfigService', { useValue: mockConfigService });
-      testContainer.register('SlackClient', { useValue: mockSlackClient });
-
-      // Verify all services can be resolved correctly
-      const resolvedConsoleOutput = testContainer.resolve('ProcessOutput');
-      const resolvedConfigService = testContainer.resolve('ConfigService');
-      const resolvedSlackClient = testContainer.resolve('SlackClient');
-
-      expect(resolvedConsoleOutput).toBe(mockProcessOutput);
-      expect(resolvedConfigService).toBe(mockConfigService);
-      expect(resolvedSlackClient).toBe(mockSlackClient);
-
-      // Verify services have expected methods (ensuring they're mock objects)
-      expect(typeof mockProcessOutput.log).toBe('function');
-      expect(typeof mockSlackClient.sendMessage).toBe('function');
-    });
+    // Assert
+    const messages = mockSlackClient.getMessages();
+    expect(messages).toHaveLength(1);
+    expect(JSON.stringify(messages[0].blocks)).toContain('Isolated Show');
   });
 });

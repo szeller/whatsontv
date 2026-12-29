@@ -39,7 +39,6 @@ const defaultArguments: CliArguments & Record<string, unknown> = {
   slack: false,
   help: false,
   debug: false,
-  fetch: 'all',
   limit: 10,
   time: false,
   groupByNetwork: true,
@@ -152,7 +151,9 @@ export function createMockYargs(): MockYargsInstance {
   return mockYargs;
 }
 
-/** Set a parsed value and its alias if present */
+/**
+ * Set a parsed value and its alias if present
+ */
 function setWithAlias(
   parsedArguments: Record<string, unknown>,
   key: string, value: unknown,
@@ -164,14 +165,16 @@ function setWithAlias(
   }
 }
 
-/** Parse a non-boolean argument, returning how many args were consumed */
+/**
+ * Parse a non-boolean argument, returning how many args were consumed
+ */
 function parseValueArgument(
   arguments_: string[], index: number,
   key: string, option: YargsOptions,
   parsedArguments: Record<string, unknown>
 ): number {
   const value: string = arguments_[index + 1];
-  if (option.type === 'array' && value !== '') {
+  if (value !== '' && option.type === 'array') {
     setWithAlias(parsedArguments, key, [value], option);
     return 1;
   }
@@ -182,7 +185,9 @@ function parseValueArgument(
   return 0;
 }
 
-/** Parse CLI args into parsedArgs using the registered options */
+/**
+ * Parse CLI args into parsedArgs using the registered options
+ */
 function parseArguments(
   arguments_: string[],
   options: Record<string, YargsOptions>,
@@ -207,7 +212,9 @@ function parseArguments(
   }
 }
 
-/** Apply default values for any options not yet set */
+/**
+ * Apply default values for any options not yet set
+ */
 function applyDefaults(
   options: Record<string, YargsOptions>,
   parsedArguments: Record<string, unknown>

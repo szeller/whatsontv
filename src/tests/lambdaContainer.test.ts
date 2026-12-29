@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { container } from 'tsyringe';
+import type { ConfigService } from '../interfaces/configService.js';
 
 describe('lambdaContainer', () => {
   let originalAppConfig: string | undefined;
@@ -51,7 +52,7 @@ describe('lambdaContainer', () => {
 
     initializeLambdaContainer();
 
-    const configService = lambdaContainer.resolve('ConfigService');
+    const configService = lambdaContainer.resolve<ConfigService>('ConfigService');
     expect(configService).toBeDefined();
     expect(configService.getShowOptions()).toHaveProperty('country');
   });

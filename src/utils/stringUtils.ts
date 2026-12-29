@@ -50,10 +50,7 @@ export function hasElements<T>(arr: T[] | null | undefined): arr is T[] {
  */
 export function getStringOrDefault(value: string | null | undefined, defaultValue: string): string {
   // Check for null/undefined/empty first, then check trimmed
-  if (value === null || value === undefined || value.trim() === '') {
-    return defaultValue;
-  }
-  return value.trim();
+  return value === null || value === undefined || value.trim() === '' ? defaultValue : value.trim();
 }
 
 /**
@@ -106,11 +103,9 @@ export function truncateString(
   
   // Ensure there's room for the suffix
   const truncatedLength = maxLength - suffix.length;
-  if (truncatedLength <= 0) {
-    return suffix.slice(0, Math.max(0, maxLength));
-  }
-  
-  return value.slice(0, Math.max(0, truncatedLength)) + suffix;
+  return truncatedLength <= 0
+    ? suffix.slice(0, Math.max(0, maxLength))
+    : value.slice(0, Math.max(0, truncatedLength)) + suffix;
 }
 
 /**
@@ -127,11 +122,7 @@ export function formatListWithSeparator(items: string[], separator = ', '): stri
   // Filter out empty items
   const filteredItems = items.filter(item => !isEmptyString(item));
 
-  if (isEmptyArray(filteredItems)) {
-    return '';
-  }
-
-  return filteredItems.join(separator);
+  return isEmptyArray(filteredItems) ? '' : filteredItems.join(separator);
 }
 
 /**
@@ -169,7 +160,9 @@ export function wrapText(text: string, maxWidth: number): string[] {
   return lines;
 }
 
-/** Handle a word that doesn't fit on the current line, splitting if needed */
+/**
+ * Handle a word that doesn't fit on the current line, splitting if needed
+ */
 function appendOverflowWord(
   word: string, maxWidth: number, lines: string[]
 ): string {

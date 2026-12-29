@@ -18,12 +18,16 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     
-    - name: Use Node.js 24.x
+    - name: Use Node.js version from .nvmrc
       uses: actions/setup-node@v6
       with:
-        node-version: 24.x
+        node-version-file: .nvmrc
+        check-latest: true
         cache: 'npm'
     
+    - name: Install the npm version pinned in package.json
+      run: npm install -g "$(node -p "require('./package.json').packageManager")"
+
     - name: Install dependencies
       run: npm ci
     

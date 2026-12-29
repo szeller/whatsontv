@@ -226,7 +226,7 @@ it('fetches both network and web shows', async () => {
   );
   
   // Call the method under test
-  const shows = await tvMazeService.fetchShows({ fetchSource: 'all' });
+  const shows = await tvMazeService.fetchShows({});
   
   // Verify the result
   expect(shows.length).toBe(4);

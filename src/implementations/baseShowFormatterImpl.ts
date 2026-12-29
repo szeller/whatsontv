@@ -25,7 +25,9 @@ export abstract class BaseShowFormatterImpl<TOutput> implements ShowFormatter<TO
   protected readonly UNKNOWN_SHOW = 'Unknown Show';
   protected readonly UNKNOWN_TYPE = 'Unknown';
 
-  /** Format a group of episodes for a single show */
+  /**
+   * Format a group of episodes for a single show
+   */
   private formatShowGroup(showGroup: Show[]): TOutput[] {
     if (showGroup.length === 1) {
       const show = showGroup[0];
@@ -35,16 +37,14 @@ export abstract class BaseShowFormatterImpl<TOutput> implements ShowFormatter<TO
       return [formatted];
     }
 
-    if (allShowsHaveNoAirtime(showGroup)) {
-      return this.formatMultipleEpisodes(showGroup);
-    }
-
-    // Multiple episodes with different airtimes
-    return sortShowsByTime(showGroup).map(episode =>
-      hasAirtime(episode)
-        ? this.formatTimedShow(episode)
-        : this.formatUntimedShow(episode)
-    );
+    // Multiple episodes with different airtimes are formatted individually
+    return allShowsHaveNoAirtime(showGroup)
+      ? this.formatMultipleEpisodes(showGroup)
+      : sortShowsByTime(showGroup).map(episode =>
+        hasAirtime(episode)
+          ? this.formatTimedShow(episode)
+          : this.formatUntimedShow(episode)
+      );
   }
 
   /**
@@ -97,7 +97,7 @@ export abstract class BaseShowFormatterImpl<TOutput> implements ShowFormatter<TO
     const processedShowIds = new Set<string>();
     
     for (const show of sortedShows) {
-      const showId = show.id.toString();
+      const showId = String(show.id);
       if (processedShowIds.has(showId)) {
         continue;
       }

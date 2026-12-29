@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { container } from 'tsyringe';
 import { TvMazeServiceImpl } from '../../implementations/tvMazeServiceImpl.js';
+import { MockLoggerServiceImpl } from '../../implementations/test/mockLoggerServiceImpl.js';
 import type { HttpClient } from '../../interfaces/httpClient.js';
 import { createMockHttpClient } from '../mocks/factories/httpClientFactory.js';
 import { getTodayDate } from '../../utils/dateUtils.js';
@@ -81,6 +82,38 @@ describe('TvMazeServiceImpl', () => {
       expect(shows[2].id).toBe(102);
     });
 
+    it('requests both schedules for the given date and country', async () => {
+      // Arrange
+      const getMock = jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
+        data: [], status: 200, headers: {}
+      });
+
+      // Act
+      await tvMazeService.fetchShows({ date: TEST_DATE, country: 'GB' });
+
+      // Assert
+      expect(getMock.mock.calls.map(([url]) => url)).toEqual([
+        `https://api.tvmaze.com/schedule?date=${TEST_DATE}&country=GB`,
+        `https://api.tvmaze.com/schedule/web?date=${TEST_DATE}`
+      ]);
+    });
+
+    it('drops duplicate episodes and shows without an episode number', async () => {
+      // Arrange
+      const episode = TvMazeScheduleItemBuilder.createNetworkScheduleItem();
+      const special = { ...episode, number: null };
+      jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
+        data: [episode, episode, special], status: 200, headers: {}
+      });
+
+      // Act
+      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
+
+      // Assert
+      expect(shows).toHaveLength(1);
+      expect(shows[0].number).toBe(episode.number);
+    });
+
     it('fetches shows for today', async () => {
       // Create test fixture data using the builder
       const todayDate = getTodayDate(); // Format: YYYY-MM-DD
@@ -123,17 +156,13 @@ describe('TvMazeServiceImpl', () => {
       expect(shows).toEqual([]);
     });
 
-    it('handles HTTP errors', async () => {
-      // Mock an HTTP error
-      jest.spyOn(mockHttpClient, 'get').mockRejectedValueOnce(
-        new Error(NETWORK_ERROR)
-      );
+    it('throws when every schedule fails', async () => {
+      // Arrange
+      jest.spyOn(mockHttpClient, 'get').mockRejectedValue(new Error(NETWORK_ERROR));
 
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-
-      // Verify the result is an empty array on error
-      expect(shows).toEqual([]);
+      // Act & Assert
+      await expect(tvMazeService.fetchShows({ date: TEST_DATE }))
+        .rejects.toThrow('Failed to fetch TV schedules: Network error; Network error');
     });
 
     it('transforms schedule data correctly', async () => {
@@ -200,7 +229,7 @@ describe('TvMazeServiceImpl', () => {
       expect(shows[0].network).toBeTruthy();
     });
 
-    it('fetches both network and web shows when fetchSource is all', async () => {
+    it('fetches both network and web shows', async () => {
       // Create test fixture data using the builder
       const todayDate = getTodayDate();
       
@@ -258,66 +287,63 @@ describe('TvMazeServiceImpl', () => {
       expect(webShowIds).toHaveLength(2);
     });
     
-    it('handles non-array response data', async () => {
-      // Mock a response with non-array data
-      jest.spyOn(mockHttpClient, 'get').mockResolvedValueOnce({
+    it.each([
+      { failing: 'network', surviving: 'streaming' },
+      { failing: 'streaming', surviving: 'network' }
+    ])('still returns $surviving shows when the $failing schedule fails', async ({ failing }) => {
+      // Arrange
+      const survivingItem = failing === 'network'
+        ? TvMazeScheduleItemBuilder.createWebScheduleItem()
+        : TvMazeScheduleItemBuilder.createNetworkScheduleItem();
+      // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
+      const getMock = jest.spyOn(mockHttpClient, 'get').mockImplementation(async (url) => {
+        const source = url.includes('/schedule/web') ? 'streaming' : 'network';
+        if (source === failing) {
+          throw new Error(NETWORK_ERROR);
+        }
+        return { data: [survivingItem], status: 200, headers: {} };
+      });
+
+      const logger = new MockLoggerServiceImpl();
+      jest.spyOn(logger, 'child').mockReturnValue(logger);
+
+      // Act
+      const service = new TvMazeServiceImpl(mockHttpClient, logger);
+      const onUnavailable = jest.fn<(schedule: string) => void>();
+      const shows = await service.fetchShows({ date: TEST_DATE }, onUnavailable);
+
+      // Assert
+      expect(getMock).toHaveBeenCalledTimes(2);
+      expect(shows).toHaveLength(1);
+      expect(onUnavailable.mock.calls).toEqual([[failing]]);
+      expect(logger.getCallsOfLevel('error')).toHaveLength(1);
+    });
+
+    it('throws when no schedule item can be read', async () => {
+      // Arrange
+      jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
+        data: [{ renamed: 'format' }, { renamed: 'format' }],
+        status: 200,
+        headers: {}
+      });
+
+      // Act & Assert
+      await expect(tvMazeService.fetchShows()).rejects.toThrow(
+        'None of the 2 TVMaze schedule items could be read'
+      );
+    });
+
+    it('throws when every response is not a list', async () => {
+      // Arrange
+      jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
         data: { error: 'Invalid data' },
         status: 200,
         headers: {}
       });
 
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-
-      // Verify the result is an empty array
-      expect(shows).toEqual([]);
-    });
-    
-    it('handles errors in the getSchedule method', async () => {
-      // Save the original NODE_ENV and set it to production to test error logging
-      const originalNodeEnvironment = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-      
-      // Mock the HTTP client to throw an error
-      jest.spyOn(mockHttpClient, 'get').mockRejectedValueOnce(
-        new Error(NETWORK_ERROR)
-      );
-      
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-      
-      // Verify the result is an empty array
-      expect(shows).toEqual([]);
-      
-      // Note: Error logging is now handled by LoggerService instead of console.error
-      // The service will gracefully handle errors and return empty array
-      
-      // Restore NODE_ENV
-      process.env.NODE_ENV = originalNodeEnvironment;
-    });
-    
-    it('handles errors in the fetchShows method', async () => {
-      // Mock the HTTP client to throw an error
-      jest.spyOn(mockHttpClient, 'get').mockRejectedValueOnce(
-        new Error(NETWORK_ERROR)
-      );
-
-      // Save the original NODE_ENV and set it to production to test error logging
-      const originalNodeEnvironment = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-      
-      // Spy on console.error
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => { /* noop */ });
-      
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-      
-      // Verify the result is an empty array
-      expect(shows).toEqual([]);
-      
-      // Restore NODE_ENV and console.error
-      process.env.NODE_ENV = originalNodeEnvironment;
-      consoleErrorSpy.mockRestore();
+      // Act & Assert
+      await expect(tvMazeService.fetchShows({ date: TEST_DATE }))
+        .rejects.toThrow('TVMaze API returned object instead of a list (status 200)');
     });
   });
   
@@ -568,7 +594,7 @@ describe('TvMazeServiceImpl', () => {
       
       // Verify that all shows have either English or Spanish language
       const languages = result.map(show => show.language?.toLowerCase()).sort(
-        (a, b) => (a ?? '').localeCompare(b ?? '')
+        (a = '', b = '') => a.localeCompare(b)
       );
       expect(languages).toEqual(['english', 'english', 'spanish']);
     });

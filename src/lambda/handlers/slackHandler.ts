@@ -33,12 +33,10 @@ function createLambdaApp(): BaseCliApp {
   const tvShowService = container.resolve<TvShowService>('TvShowService');
   const configService = container.resolve<ConfigService>('ConfigService');
   const outputService = container.resolve<OutputService>('SlackOutputService');
-  const processOutputFromContainer = container.resolve<ProcessOutput>('ProcessOutput');
 
   return new BaseCliApp(
     tvShowService,
     configService,
-    processOutputFromContainer,
     outputService
   );
 }
@@ -74,8 +72,8 @@ export const handler = async (
       httpMethod: event.httpMethod,
       path: event.path,
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      headers: event.headers !== undefined && event.headers !== null
-        ? Object.keys(event.headers).length : 0
+      headers: event.headers === undefined || event.headers === null
+        ? 0 : Object.keys(event.headers).length
     }
   }, 'Lambda execution started');
 
@@ -117,14 +115,7 @@ export const handler = async (
     // Also log to stdout for backwards compatibility
     processOutput.error(`Error processing TV shows: ${errorMessage}`);
 
-    // Return error response
-    return {
-      statusCode: 500,
-      body: JSON.stringify({
-        error: formatError(error),
-        message: 'Failed to process TV shows',
-        requestId: typedContext.awsRequestId
-      })
-    };
+    // Rethrow so AWS records a failed invocation, which triggers the errors alarm and a retry
+    throw error;
   }
 };

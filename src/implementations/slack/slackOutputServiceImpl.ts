@@ -2,7 +2,11 @@ import { inject, injectable } from 'tsyringe';
 import type { SlackShowFormatter } from '../../interfaces/showFormatter.js';
 import type { ConfigService } from '../../interfaces/configService.js';
 import type { LoggerService } from '../../interfaces/loggerService.js';
-import type { SlackClient, SlackBlock } from '../../interfaces/slackClient.js';
+import {
+  SlackSendError,
+  type SlackClient,
+  type SlackBlock
+} from '../../interfaces/slackClient.js';
 import type { Show } from '../../schemas/domain.js';
 import { BaseOutputServiceImpl } from '../baseOutputServiceImpl.js';
 import { formatDate } from '../../utils/dateUtils.js';
@@ -51,10 +55,12 @@ export class SlackOutputServiceImpl extends BaseOutputServiceImpl<SlackBlock> {
    * Combines header and content into a single Slack message
    * @param networkGroups Shows grouped by network
    * @param date The date for which shows are being displayed
+   * @param notice Warning to show when the list is incomplete
    */
   protected async renderContent(
     networkGroups: Record<string, Show[]>,
-    date: Date
+    date: Date,
+    notice?: string
   ): Promise<void> {
     // Get Slack configuration options
     const slackOptions = this.configService.getSlackOptions();
@@ -73,8 +79,12 @@ export class SlackOutputServiceImpl extends BaseOutputServiceImpl<SlackBlock> {
     // Generate content blocks using the formatter
     const contentBlocks = this.showFormatter.formatNetworkGroups(networkGroups);
 
-    // Combine header and content into single message
-    const allBlocks = [dateHeaderBlock, ...contentBlocks];
+    const noticeBlocks: SlackBlock[] = notice === undefined
+      ? []
+      : [{ type: 'section', text: { type: 'mrkdwn', text: notice } }];
+
+    // Combine header, any notice and content into single message
+    const allBlocks = [dateHeaderBlock, ...noticeBlocks, ...contentBlocks];
 
     // Send single message to Slack
     await this.slackClient.sendMessage({
@@ -110,11 +120,16 @@ export class SlackOutputServiceImpl extends BaseOutputServiceImpl<SlackBlock> {
       stack: error instanceof Error ? error.stack : undefined
     }, 'Error rendering Slack output');
     
+    // Slack already refused a message, so posting about it would fail or add noise on each retry
+    if (error instanceof SlackSendError) {
+      return;
+    }
+
     // Attempt to send error message
     try {
       await this.slackClient.sendMessage({
         channel: channelId,
-        text: 'Error fetching TV shows: ' + errorMessage
+        text: 'Error formatting TV shows: ' + errorMessage
       });
     } catch (sendError) {
       // If we can't even send the error message, log it with context

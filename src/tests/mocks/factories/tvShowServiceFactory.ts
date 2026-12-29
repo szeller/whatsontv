@@ -8,25 +8,39 @@ import { jest } from '@jest/globals';
  * Options for creating a mock TV show service
  */
 export interface TvShowServiceOptions extends MockOptions<TvShowService> {
-  /** Default shows to return from fetchShows */
+  /**
+   * Default shows to return from fetchShows
+   */
   defaultShows?: Show[];
   
-  /** Shows to return for specific date strings */
+  /**
+   * Shows to return for specific date strings
+   */
   showsByDate?: Record<string, Show[]>;
   
-  /** Shows to return for specific country codes */
+  /**
+   * Shows to return for specific country codes
+   */
   showsByCountry?: Record<string, Show[]>;
   
-  /** Shows to return for specific network names */
+  /**
+   * Shows to return for specific network names
+   */
   showsByNetwork?: Record<string, Show[]>;
   
-  /** Shows to return for specific genre names */
+  /**
+   * Shows to return for specific genre names
+   */
   showsByGenre?: Record<string, Show[]>;
   
-  /** Shows to return for specific language names */
+  /**
+   * Shows to return for specific language names
+   */
   showsByLanguage?: Record<string, Show[]>;
   
-  /** Error to throw when fetchShows is called */
+  /**
+   * Error to throw when fetchShows is called
+   */
   fetchError?: Error;
 }
 
@@ -59,21 +73,22 @@ export function createMockTvShowService(
   return mockTvShowService;
 }
 
-/** Look up a single string key in a shows map */
+/**
+ * Look up a single string key in a shows map
+ */
 function lookupByKey(
   key: string | undefined, map: Record<string, Show[]> | undefined
 ): Show[] | undefined {
-  if (key === undefined || key === '' || map === undefined) {
-    return undefined;
-  }
-  return map[key];
+  return key === undefined || key === '' || map === undefined ? undefined : map[key];
 }
 
-/** Find the first matching entry from an array key in a shows map */
+/**
+ * Find the first matching entry from an array key in a shows map
+ */
 function lookupByArray(
   keys: string[] | undefined, map: Record<string, Show[]> | undefined
 ): Show[] | undefined {
-  if (keys === undefined || keys.length === 0 || map === undefined) {
+  if (keys === undefined || map === undefined || keys.length === 0) {
     return undefined;
   }
   for (const key of keys) {
@@ -85,7 +100,9 @@ function lookupByArray(
   return undefined;
 }
 
-/** Resolve shows from options based on the show options criteria */
+/**
+ * Resolve shows from options based on the show options criteria
+ */
 function resolveShows(
   showOptions: ShowOptions, options: TvShowServiceOptions
 ): Show[] {

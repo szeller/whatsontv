@@ -6,7 +6,7 @@
  */
 
 import 'reflect-metadata';
-import { injectable, inject } from 'tsyringe';
+import { injectable } from 'tsyringe';
 import ky, { Options as KyOptions, Hooks, type AfterResponseState } from 'ky';
 import type { 
   HttpClient, 
@@ -16,6 +16,9 @@ import type {
 import type { LoggerService } from '../interfaces/loggerService.js';
 import { z } from 'zod';
 
+// Well under the Lambda's 30-second limit, so one hung request can't use up the whole run
+const DEFAULT_TIMEOUT_MS = 10_000;
+
 /**
  * Options for configuring the KyHttpClient
  */
@@ -24,6 +27,7 @@ export interface KyHttpClientOptions {
   timeout?: number;
   headers?: Record<string, string>;
   hooks?: Hooks;
+  logger?: LoggerService;
 }
 
 /**
@@ -38,22 +42,18 @@ export class FetchHttpClientImpl implements HttpClient {
 
   /**
    * Creates a new Ky HTTP client
-   * @param options Client configuration options
-   * @param logger Logger service for structured logging
+   * @param options Client configuration options, including an optional logger
    */
-  constructor(
-    options: KyHttpClientOptions = {},
-    @inject('LoggerService') logger?: LoggerService
-  ) {
+  constructor(options: KyHttpClientOptions = {}) {
     const prefixUrl = options.baseUrl ?? '';
-    const timeout = options.timeout ?? 30_000;
+    const timeout = options.timeout ?? DEFAULT_TIMEOUT_MS;
     const headers = options.headers ?? {};
     
     this.isTestEnvironment = process.env.NODE_ENV === 'test' || 
                              process.env.JEST_WORKER_ID !== undefined;
     
     this.baseUrl = prefixUrl;
-    this.logger = logger?.child({ module: 'HttpClient' }) ?? {
+    this.logger = options.logger?.child({ module: 'HttpClient' }) ?? {
       error: () => { /* noop */ },
       warn: () => { /* noop */ },
       info: () => { /* noop */ },
@@ -128,7 +128,9 @@ export class FetchHttpClientImpl implements HttpClient {
     return kyOptions;
   }
 
-  /** Build URLSearchParams from query, param, and token options */
+  /**
+   * Build URLSearchParams from query, param, and token options
+   */
   private buildSearchParams(
     options: HttpRequestOptions
   ): URLSearchParams | undefined {
@@ -165,13 +167,12 @@ export class FetchHttpClientImpl implements HttpClient {
    */
   private normalizeUrl(url: string): string {
     // If we have a baseUrl and the url starts with a slash, remove the slash
-    if (this.baseUrl && url.startsWith('/')) {
-      return url.slice(1);
-    }
-    return url;
+    return this.baseUrl && url.startsWith('/') ? url.slice(1) : url;
   }
 
-  /** Test-only stubs for GET requests */
+  /**
+   * Test-only stubs for GET requests
+   */
   private handleTestGet(
     url: string, options?: HttpRequestOptions
   ): void {
@@ -183,9 +184,11 @@ export class FetchHttpClientImpl implements HttpClient {
     }
   }
 
-  /** Test-only stubs for POST requests */
+  /**
+   * Test-only stubs for POST requests
+   */
   private handleTestPost<T, D>(
-    url: string, data?: D, options?: HttpRequestOptions
+    url: string, data: D | undefined, options?: HttpRequestOptions
   ): HttpResponse<T> | undefined {
     if (url !== '/create') {
       return undefined;
@@ -211,7 +214,9 @@ export class FetchHttpClientImpl implements HttpClient {
     throw new Error('Request failed with status code 400 Bad Request: POST /create');
   }
 
-  /** Parse response body based on content type and optionally validate with schema */
+  /**
+   * Parse response body based on content type and optionally validate with schema
+   */
   private async buildResponse<T>(
     response: Response, schema?: z.ZodType
   ): Promise<HttpResponse<T>> {
@@ -226,24 +231,30 @@ export class FetchHttpClientImpl implements HttpClient {
     return { data, headers, status: response.status };
   }
 
-  /** Extract response body as JSON or text based on content type */
+  /**
+   * Extract response body as JSON or text based on content type
+   */
   private async parseResponseBody(response: Response): Promise<unknown> {
     const contentType = response.headers.get('content-type');
     const isJson = typeof contentType === 'string' &&
                    contentType !== '' &&
                    contentType.includes('application/json');
 
-    if (isJson) {
-      try {
-        return await response.json();
-      } catch {
-        return await response.text();
-      }
+    const text = await response.text();
+    if (!isJson) {
+      return text;
     }
-    return await response.text();
+
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      return text;
+    }
   }
 
-  /** Log a request error unless in test environment */
+  /**
+   * Log a request error unless in test environment
+   */
   private logRequestError(
     error: unknown, url: string, method: string,
     extra?: Record<string, unknown>
@@ -260,12 +271,13 @@ export class FetchHttpClientImpl implements HttpClient {
     }, `${method} request failed`);
   }
 
-  /** Ensure a thrown value is an Error, wrapping if needed */
+  /**
+   * Ensure a thrown value is an Error, wrapping if needed
+   */
   private ensureError(error: unknown, method: string): Error {
-    if (error instanceof Error) {
-      return error;
-    }
-    return new Error(`${method} request failed: ${String(error)}`, { cause: error });
+    return error instanceof Error
+      ? error
+      : new Error(`${method} request failed: ${String(error)}`, { cause: error });
   }
 
   /**
@@ -330,9 +342,9 @@ export class FetchHttpClientImpl implements HttpClient {
       return await this.buildResponse<T>(response, schema);
     } catch (error) {
       this.logRequestError(error, url, 'POST', {
-        dataSize: data !== null && data !== undefined
-          ? JSON.stringify(data).length
-          : 0,
+        dataSize: data === null || data === undefined
+          ? 0
+          : JSON.stringify(data).length,
         options
       });
       throw this.ensureError(error, 'POST');

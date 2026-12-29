@@ -147,12 +147,14 @@ describe('TVMaze Schemas', () => {
       
       const result = networkScheduleItemSchema.safeParse(item);
       expect(result.success).toBe(true);
-      if (result.success) {
-        expect(typeof result.data.season).toBe('number');
-        expect(result.data.season).toBe(1);
-        expect(typeof result.data.number).toBe('number');
-        expect(result.data.number).toBe(2);
+      if (!result.success) {
+        throw result.error;
       }
+
+      expect(typeof result.data.season).toBe('number');
+      expect(result.data.season).toBe(1);
+      expect(typeof result.data.number).toBe('number');
+      expect(result.data.number).toBe(2);
     });
   });
   

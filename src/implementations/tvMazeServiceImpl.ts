@@ -4,7 +4,7 @@
 import { inject, injectable } from 'tsyringe';
 import type { HttpClient } from '../interfaces/httpClient.js';
 import type { LoggerService } from '../interfaces/loggerService.js';
-import type { TvShowService } from '../interfaces/tvShowService.js';
+import type { ScheduleName, TvShowService } from '../interfaces/tvShowService.js';
 import type { Show } from '../schemas/domain.js';
 import type { ShowOptions } from '../schemas/config.js';
 import {
@@ -13,6 +13,7 @@ import {
   transformSchedule
 } from '../utils/tvMazeUtils.js';
 import { convertTimeToMinutes, getTodayDate } from '../utils/dateUtils.js';
+import { formatError } from '../utils/errorHandling.js';
 import { getStringOrDefault } from '../utils/stringUtils.js';
 
 /**
@@ -40,10 +41,11 @@ export class TvMazeServiceImpl implements TvShowService {
   /**
    * Generic method to fetch schedule data from any TVMaze API endpoint
    * @param url - The full URL to fetch data from
-   * @returns Promise resolving to an array of raw schedule items
+   * @returns Promise resolving to the shows in the schedule
+   * @throws If the request fails or the response isn't a list
    * @private
    */
-  private async getSchedule(url: string): Promise<Record<string, unknown>[]> {
+  private async getSchedule(url: string): Promise<Show[]> {
     const startTime = Date.now();
 
     // Debug: Log the API request details
@@ -80,19 +82,12 @@ export class TvMazeServiceImpl implements TvShowService {
           statusCode: response.status
         }, 'Successfully fetched schedule from TVMaze API');
 
-        return response.data as Record<string, unknown>[];
+        return this.parseSchedule(response.data, url);
       }
 
-      // Debug: Log empty or invalid response
-      this.logger.debug({
-        url,
-        operation: 'getSchedule',
-        responseType: typeof response.data,
-        isArray: Array.isArray(response.data),
-        statusCode: response.status
-      }, 'TVMaze API returned non-array response');
-
-      return [];
+      throw new TypeError(
+        `TVMaze API returned ${typeof response.data} instead of a list (status ${response.status})`
+      );
     } catch (error) {
       // Log errors with structured logging for better observability
       this.logger.error({
@@ -101,8 +96,29 @@ export class TvMazeServiceImpl implements TvShowService {
         duration: Date.now() - startTime,
         stack: error instanceof Error ? error.stack : undefined
       }, 'Failed to fetch schedule from TVMaze API');
-      return [];
+      throw error;
     }
+  }
+
+  /**
+   * Convert raw schedule items to shows, reporting any that can't be read
+   * @param items Raw schedule items
+   * @param url The URL they came from
+   * @returns The shows that could be read
+   * @throws If no item can be read, which means the API format changed
+   */
+  private parseSchedule(items: unknown[], url: string): Show[] {
+    const shows = transformSchedule(items);
+    const unreadable = items.length - shows.length;
+
+    if (unreadable > 0) {
+      this.logger.warn({ url, unreadable, total: items.length }, 'Skipped unreadable TVMaze items');
+    }
+    if (items.length > 0 && shows.length === 0) {
+      throw new TypeError(`None of the ${items.length} TVMaze schedule items could be read`);
+    }
+
+    return shows;
   }
 
   /**
@@ -116,13 +132,41 @@ export class TvMazeServiceImpl implements TvShowService {
   }
 
   /**
+   * Deduplicate shows based on unique combination of show ID and episode
+   * @param shows Shows to deduplicate
+   * @returns Deduplicated shows
+   * @private
+   */
+  private deduplicateShows(shows: Show[]): Show[] {
+    if (!Array.isArray(shows) || shows.length === 0) {
+      return [];
+    }
+
+    const seenKeys = new Set<string>();
+    const dedupedShows: Show[] = [];
+
+    for (const show of shows) {
+      // Create a unique key using show ID, season, and episode number
+      const key = `${show.id}-${show.season}-${show.number}`;
+      if (seenKeys.has(key)) {
+        continue;
+      }
+
+      seenKeys.add(key);
+      dedupedShows.push(show);
+    }
+
+    return dedupedShows;
+  }
+
+  /**
    * Apply filters to shows based on options
    * @param shows Shows to filter
    * @param options Filter options
    * @returns Filtered shows
-   * @private
+   * @protected
    */
-  private applyFilters(shows: Show[], options: ShowOptions): Show[] {
+  protected applyFilters(shows: Show[], options: ShowOptions): Show[] {
     if (!Array.isArray(shows) || shows.length === 0) {
       return [];
     }
@@ -235,37 +279,16 @@ export class TvMazeServiceImpl implements TvShowService {
   }
 
   /**
-   * Deduplicate shows based on unique combination of show ID and episode
-   * @param shows Shows to deduplicate
-   * @returns Deduplicated shows
-   * @private
-   */
-  private deduplicateShows(shows: Show[]): Show[] {
-    if (!Array.isArray(shows) || shows.length === 0) {
-      return [];
-    }
-
-    const seenKeys = new Set<string>();
-    const dedupedShows: Show[] = [];
-
-    for (const show of shows) {
-      // Create a unique key using show ID, season, and episode number
-      const key = `${show.id}-${show.season}-${show.number}`;
-      if (!seenKeys.has(key)) {
-        seenKeys.add(key);
-        dedupedShows.push(show);
-      }
-    }
-
-    return dedupedShows;
-  }
-
-  /**
    * Fetch TV shows based on the provided options
    * @param options Options for filtering shows
+   * @param onUnavailable Called for each schedule missing from an incomplete result
    * @returns Promise resolving to an array of shows
+   * @throws If every schedule fails; if only one does, the other's shows are still returned
    */
-  async fetchShows(options?: Partial<ShowOptions>): Promise<Show[]> {
+  async fetchShows(
+    options?: Partial<ShowOptions>,
+    onUnavailable?: (schedule: ScheduleName) => void
+  ): Promise<Show[]> {
     // Default options
     const defaultOptions: ShowOptions = {
       date: '',
@@ -287,37 +310,33 @@ export class TvMazeServiceImpl implements TvShowService {
     const countryString = getStringOrDefault(mergedOptions.country, 'US');
 
     // Always fetch from both network and web sources
-    const urlsToFetch: string[] = [
-      getNetworkScheduleUrl(dateString, countryString),
-      getWebScheduleUrl(dateString)
+    const sources: { name: ScheduleName; url: string }[] = [
+      { name: 'network', url: getNetworkScheduleUrl(dateString, countryString) },
+      { name: 'streaming', url: getWebScheduleUrl(dateString) }
     ];
 
-    try {
-      // Fetch all schedules in parallel
-      const schedulePromises = urlsToFetch.map(async url => this.getSchedule(url));
-      const scheduleResults = await Promise.all(schedulePromises);
+    // Fetch all schedules in parallel; getSchedule logs each failure
+    const results = await Promise.allSettled(
+      sources.map(async ({ url }) => this.getSchedule(url))
+    );
+    const schedules = results.filter(result => result.status === 'fulfilled');
 
-      // Transform and combine all schedule results using a functional approach
-      let shows = scheduleResults
-        .flatMap(scheduleResult => transformSchedule(scheduleResult));
-
-      // Deduplicate shows based on unique combination of show ID and episode
-      shows = this.deduplicateShows(shows);
-
-      // Always apply filters - the applyFilters method will handle empty filter arrays
-      shows = this.applyFilters(shows, mergedOptions);
-
-      return shows;
-    } catch (error) {
-      // Log errors with structured logging for better observability
-      this.logger.error({
-        error: String(error),
-        options: mergedOptions,
-        urlsCount: urlsToFetch.length,
-        environment: process.env.NODE_ENV,
-        stack: error instanceof Error ? error.stack : undefined
-      }, 'Failed to fetch TV shows');
-      return [];
+    if (schedules.length === 0) {
+      const reasons = results
+        .filter(result => result.status === 'rejected')
+        .map(({ reason }) => formatError(reason));
+      throw new Error(`Failed to fetch TV schedules: ${reasons.join('; ')}`);
     }
+
+    for (const [index, { name }] of sources.entries()) {
+      if (results[index].status === 'rejected') {
+        onUnavailable?.(name);
+      }
+    }
+
+    const shows = schedules.flatMap(({ value }) => value);
+
+    // Always apply filters - the applyFilters method will handle empty filter arrays
+    return this.applyFilters(this.deduplicateShows(shows), mergedOptions);
   }
 }

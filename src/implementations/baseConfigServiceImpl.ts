@@ -69,7 +69,7 @@ export abstract class BaseConfigServiceImpl implements ConfigService {
    */
   protected getOptionalEnv(key: string, defaultValue: string): string {
     const value = process.env[key];
-    return (value !== undefined && value.trim() !== '') ? value : defaultValue;
+    return (value === undefined || value.trim() === '') ? defaultValue : value;
   }
 
   /**
@@ -146,16 +146,16 @@ export abstract class BaseConfigServiceImpl implements ConfigService {
       // Compute config path: base class is at src/implementations/baseConfigServiceImpl.ts
       // So we go up 2 levels to reach project root where config.json lives
       let configPath: string;
-      if (configFilePath !== undefined && configFilePath.trim() !== '') {
-        configPath = configFilePath;
-      } else {
+      if (configFilePath === undefined || configFilePath.trim() === '') {
         const environmentConfigFile = process.env.CONFIG_FILE;
-        if (environmentConfigFile !== undefined && environmentConfigFile.trim() !== '') {
-          configPath = environmentConfigFile;
-        } else {
+        if (environmentConfigFile === undefined || environmentConfigFile.trim() === '') {
           const currentDir = path.dirname(fileURLToPath(import.meta.url));
           configPath = path.resolve(currentDir, '../../config.json');
+        } else {
+          configPath = environmentConfigFile;
         }
+      } else {
+        configPath = configFilePath;
       }
 
       if (fileExists(configPath)) {

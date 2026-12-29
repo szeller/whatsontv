@@ -12,7 +12,9 @@ export class MockProcessOutput implements ProcessOutput {
   private output: string[] = [];
   private calls: { method: string; args: unknown[] }[] = [];
 
-  /** Push non-null args to the output array */
+  /**
+   * Push non-null args to the output array
+   */
   private pushArgs(arguments_: unknown[]): void {
     for (const argument of arguments_) {
       if (argument !== undefined && argument !== null) {

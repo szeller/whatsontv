@@ -40,11 +40,8 @@ export function parseConfigFile(fileContents: string): Partial<AppConfig> {
  * @param error Error that occurred
  */
 export function handleConfigError(error: unknown): void {
-  if (error instanceof Error) {
-    console.error(`Warning: Could not load config.json: ${error.message}`);
-  } else {
-    console.error(`Warning: Could not load config.json: ${String(error)}`);
-  }
+  const reason = error instanceof Error ? error.message : String(error);
+  console.error(`Warning: Could not load config.json: ${reason}`);
 }
 
 /**

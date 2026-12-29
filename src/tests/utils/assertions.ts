@@ -155,7 +155,9 @@ export function expectValidNetwork(network: unknown): void {
   expect(network).toBeValidNetwork();
 }
 
-/** Check whether a value is a valid NetworkGroups object */
+/**
+ * Check whether a value is a valid NetworkGroups object
+ */
 function isValidNetworkGroups(received: unknown): boolean {
   if (received === null || received === undefined || typeof received !== 'object') {
     return false;
@@ -169,7 +171,9 @@ function isValidNetworkGroups(received: unknown): boolean {
   }
 }
 
-/** Validate a single network entry in a NetworkGroups object */
+/**
+ * Validate a single network entry in a NetworkGroups object
+ */
 function isValidNetworkEntry(network: string, shows: unknown): boolean {
   if (typeof network !== 'string' || !Array.isArray(shows)) {
     return false;
@@ -181,7 +185,9 @@ function isValidNetworkEntry(network: string, shows: unknown): boolean {
   return typeof firstShow === 'object' && typeof firstShow.name === 'string';
 }
 
-/** Asserts that network groups have the expected structure */
+/**
+ * Asserts that network groups have the expected structure
+ */
 export function expectValidNetworkGroups(networkGroups: NetworkGroups): void {
   expect(networkGroups).toBeValidNetworkGroups();
   

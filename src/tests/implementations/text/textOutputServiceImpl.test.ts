@@ -163,21 +163,6 @@ describe('TextOutputServiceImpl', () => {
       expect(mockOutput.log).toHaveBeenCalledWith('No shows found for the specified criteria.');
       expect(mockFormatter.formatNetworkGroups).not.toHaveBeenCalled();
     });
-    
-    it('should handle errors in formatter', async () => {
-      // Arrange
-      const networkGroups = groupShowsByNetwork(sampleShows);
-      mockFormatter.formatNetworkGroups.mockImplementationOnce(() => {
-        throw new Error('Formatter error');
-      });
-      
-      // Act
-      await service.testRenderContent(networkGroups, new Date());
-      
-      // Assert
-      const expectedErrorMessage = 'Error: Formatter error';
-      expect(mockOutput.error).toHaveBeenCalledWith(expectedErrorMessage);
-    });
   });
   
   describe('renderFooter', () => {
@@ -241,16 +226,24 @@ describe('TextOutputServiceImpl', () => {
       expect(mockFormatter.formatNetworkGroups).toHaveBeenCalled();
     });
     
+    it('should say when a schedule is missing, even with no shows', async () => {
+      // Act
+      await service.renderOutput([], ['streaming']);
+
+      // Assert
+      expect(mockOutput.log).toHaveBeenCalledWith(
+        '⚠️ Incomplete list: TVMaze\'s streaming schedule is unavailable'
+      );
+    });
+
     it('should handle error in formatter', async () => {
       // Arrange
       mockFormatter.formatNetworkGroups.mockImplementationOnce(() => {
         throw new Error('Formatter error');
       });
       
-      // Act
-      await service.renderOutput(sampleShows);
-      
-      // Assert
+      // Act & Assert: the caller must see the failure so the CLI exits non-zero
+      await expect(service.renderOutput(sampleShows)).rejects.toThrow('Formatter error');
       const expectedErrorMessage = 'Error: Formatter error';
       expect(mockOutput.error).toHaveBeenCalledWith(expectedErrorMessage);
     });
@@ -280,11 +273,6 @@ describe('TextOutputServiceImpl', () => {
           callOrder.push('footer');
           return super.renderFooter();
         }
-        
-        protected async renderDebugInfo(shows: Show[], date: Date): Promise<void> {
-          callOrder.push('debug');
-          await super.renderDebugInfo(shows, date);
-        }
       }
       
       // Create the tracking service
@@ -301,7 +289,6 @@ describe('TextOutputServiceImpl', () => {
       expect(callOrder).toContain('header');
       expect(callOrder).toContain('content');
       expect(callOrder).toContain('footer');
-      expect(callOrder).not.toContain('debug'); // Debug mode is false
       
       // Verify order
       expect(callOrder.indexOf('header')).toBeLessThan(callOrder.indexOf('content'));

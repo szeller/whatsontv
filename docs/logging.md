@@ -184,10 +184,8 @@ export const handler = async (event: APIGatewayEvent): Promise<APIGatewayRespons
       stack: error instanceof Error ? error.stack : undefined
     }, 'Lambda execution failed');
     
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: 'Internal server error' })
-    };
+    // Rethrow so AWS records a failed invocation, which triggers the errors alarm
+    throw error;
   }
 };
 ```

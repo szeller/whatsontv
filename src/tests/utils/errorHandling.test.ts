@@ -14,7 +14,9 @@ import {
 import type { ProcessOutput } from '../../interfaces/processOutput.js';
 import type { Show } from '../../schemas/domain.js';
 
-/** Shared test state for process.exit mocking */
+/**
+ * Shared test state for process.exit mocking
+ */
 interface ExitMockState {
   mockProcessOutput: ProcessOutput;
   originalExit: typeof process.exit;
@@ -22,7 +24,9 @@ interface ExitMockState {
   exitCode: number;
 }
 
-/** Create mock ProcessOutput and replace process.exit */
+/**
+ * Create mock ProcessOutput and replace process.exit
+ */
 function setupExitMock(): ExitMockState {
   const state: ExitMockState = {
     mockProcessOutput: {
@@ -36,9 +40,9 @@ function setupExitMock(): ExitMockState {
     exitCode: 0
   };
 
-  const exitMock = (code?: number): never => {
+  const exitMock = (code = 0): never => {
     state.exitCalled = true;
-    state.exitCode = code ?? 0;
+    state.exitCode = code;
     return undefined as never;
   };
   process.exit = exitMock;
@@ -46,7 +50,9 @@ function setupExitMock(): ExitMockState {
   return state;
 }
 
-/** Restore process.exit and reset state */
+/**
+ * Restore process.exit and reset state
+ */
 function teardownExitMock(state: ExitMockState): void {
   process.exit = state.originalExit;
   state.exitCalled = false;

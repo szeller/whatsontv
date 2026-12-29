@@ -19,7 +19,7 @@ interface MockPostMessageResponse {
   ok: boolean;
 }
 
-const mockPostMessage = jest.fn<() => Promise<MockPostMessageResponse>>()
+const mockPostMessage = jest.fn<(message: unknown) => Promise<MockPostMessageResponse>>()
   .mockResolvedValue({ ok: true });
 
 // Create a mock WebClient
@@ -33,18 +33,20 @@ const createMockWebClient = (): WebClient => {
 
 describe('SlackClientImpl', () => {
   // Mock dependencies
-  const mockConfigService = {
+  const mockConfigService: jest.Mocked<ConfigService> = {
     getShowOptions: jest.fn(),
-    getSlackOptions: jest.fn().mockReturnValue({
+    getSlackOptions: jest.fn<ConfigService['getSlackOptions']>().mockReturnValue({
       token: 'mock-token',
       channelId: MOCK_CHANNEL,
       username: WHATSONTV_BOT,
       icon_emoji: ':tv:'
     }),
     getCliOptions: jest.fn(),
-    getShowOption: jest.fn(),
-    getConfig: jest.fn()
-  } as jest.Mocked<ConfigService>;
+    getShowOption: jest.fn() as jest.Mocked<ConfigService>['getShowOption'],
+    getConfig: jest.fn(),
+    getDate: jest.fn(),
+    isDebugMode: jest.fn()
+  };
   
   let slackClient: SlackClientImpl;
   let mockWebClient: WebClient;
@@ -84,7 +86,7 @@ describe('SlackClientImpl', () => {
       }));
       
       // Create a client without providing a factory
-      const client = new SlackClientImpl(mockConfigService);
+      const client = new SlackClientImpl(mockConfigService, undefined);
       expect(client).toBeDefined();
     });
   });

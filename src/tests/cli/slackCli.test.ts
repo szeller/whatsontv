@@ -28,80 +28,41 @@ describe('Slack CLI Tests', () => {
   });
 
   describe('createSlackAppWithContainer error handling', () => {
-
-
-    test('should handle missing SlackOutputService registration', () => {
-      // Create a test container with a mock that throws specific error
+    test.each([
+      {
+        scenario: 'missing SlackOutputService registration',
+        errorMessage: 'SlackOutputService is not registered',
+        expectedOutput: 'SlackOutputService'
+      },
+      {
+        scenario: 'missing SlackFormatter registration',
+        errorMessage: 'SlackFormatter is not registered',
+        expectedOutput: 'SlackFormatter'
+      },
+      {
+        scenario: 'generic service resolution errors',
+        errorMessage: 'Generic service resolution error',
+        expectedOutput: 'Error resolving services'
+      }
+    ])('should handle $scenario', ({ errorMessage, expectedOutput }) => {
+      // Arrange: a container whose resolve throws for everything but ProcessOutput
       const testContainer = container.createChildContainer();
-      
       const mockProcessOutput = { error: jest.fn() };
       testContainer.register('ProcessOutput', { useValue: mockProcessOutput });
-
-      // Mock resolve to throw error mentioning SlackOutputService
-      testContainer.resolve = jest.fn().mockImplementation((serviceName: string) => {
+      const mockResolve = jest.fn<(serviceName: string) => unknown>((serviceName) => {
         if (serviceName === 'ProcessOutput') {
           return mockProcessOutput;
         }
-        throw new Error('SlackOutputService is not registered');
+        throw new Error(errorMessage);
       });
+      testContainer.resolve = mockResolve as unknown as typeof testContainer.resolve;
 
+      // Act & Assert
       expect(() => {
         createSlackAppWithContainer(testContainer);
-      }).toThrow('SlackOutputService is not registered');
-
-      // Verify specific error handling for SlackOutputService (lines 62-64)
+      }).toThrow(errorMessage);
       expect(mockProcessOutput.error).toHaveBeenCalledWith(
-        expect.stringContaining('SlackOutputService')
-      );
-    });
-
-    test('should handle missing SlackFormatter registration with specific error message', () => {
-      // Create a test container with a mock that throws specific error
-      const testContainer = container.createChildContainer();
-
-      const mockProcessOutput = { error: jest.fn() };
-      testContainer.register('ProcessOutput', { useValue: mockProcessOutput });
-
-      // Mock resolve to throw error mentioning SlackFormatter
-      testContainer.resolve = jest.fn().mockImplementation((serviceName: string) => {
-        if (serviceName === 'ProcessOutput') {
-          return mockProcessOutput;
-        }
-        throw new Error('SlackFormatter is not registered');
-      });
-
-      expect(() => {
-        createSlackAppWithContainer(testContainer);
-      }).toThrow('SlackFormatter is not registered');
-
-      // Verify specific error handling for SlackFormatter (lines 59-61)
-      expect(mockProcessOutput.error).toHaveBeenCalledWith(
-        expect.stringContaining('SlackFormatter')
-      );
-    });
-
-    test('should handle generic service resolution errors', () => {
-      // Create a test container with a mock that throws generic error
-      const testContainer = container.createChildContainer();
-
-      const mockProcessOutput = { error: jest.fn() };
-      testContainer.register('ProcessOutput', { useValue: mockProcessOutput });
-
-      // Mock resolve to throw generic error
-      testContainer.resolve = jest.fn().mockImplementation((serviceName: string) => {
-        if (serviceName === 'ProcessOutput') {
-          return mockProcessOutput;
-        }
-        throw new Error('Generic service resolution error');
-      });
-
-      expect(() => {
-        createSlackAppWithContainer(testContainer);
-      }).toThrow('Generic service resolution error');
-
-      // Verify general error handling (lines 55-56)
-      expect(mockProcessOutput.error).toHaveBeenCalledWith(
-        expect.stringContaining('Error resolving services')
+        expect.stringContaining(expectedOutput)
       );
     });
   });

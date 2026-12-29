@@ -112,11 +112,9 @@ export function setupTvMazeMocks(
       }
 
       const showData = findShowById(_url, networkData, webData);
-      if (showData !== undefined) {
-        return { status: 200, headers: {}, data: showData };
-      }
-
-      return { status: 404, headers: {}, data: null };
+      return showData === undefined
+        ? { status: 404, headers: {}, data: null }
+        : { status: 200, headers: {}, data: showData };
     });
   } catch (error) {
     console.error('Error setting up TVMaze mocks:', error);
@@ -133,7 +131,9 @@ export function setupTvMazeMocks(
   }
 }
 
-/** Extract a show ID from a /shows/:id URL and look it up in fixture data */
+/**
+ * Extract a show ID from a /shows/:id URL and look it up in fixture data
+ */
 function findShowById(
   url: string,
   networkData: NetworkScheduleItem[],

@@ -15,7 +15,7 @@ npm run shows             # Alias for npm start
 ```bash
 npm run build             # Build declarations only (main tsconfig)
 npm run build:lambda      # Build Lambda function with JS output (tsconfig.lambda.json)
-npm run typecheck         # Run TypeScript compiler without emitting files
+npm run typecheck         # Type-check source, tests, and CDK code
 ```
 
 ### Testing
@@ -35,7 +35,7 @@ npm run lint:fix          # Run ESLint with auto-fix
 ### CI/CD
 ```bash
 npm run ci                # Run full CI pipeline (lint + typecheck + test)
-npm run precommit         # Pre-commit hook (lint + typecheck + test without coverage)
+npm run precommit         # Pre-commit hook (lint + typecheck + tests, without coverage or live API)
 ```
 
 ### AWS Lambda Deployment
@@ -129,9 +129,15 @@ gh pr create --title "chore(deps): update dependencies to latest versions" --bod
 
 **Important Notes**:
 - `FORCE_COLOR=3` is built into the test scripts (forces Chalk to emit ANSI codes even without TTY)
+- `.npmrc` sets `min-release-age=7`, so installs skip versions published in the last week.
+  To take an urgent security fix sooner, install it with `--min-release-age=0`
+- `packageManager` in `package.json` pins npm, and CI installs that version. Locally, run
+  `npm install -g npm@<version>` to match (npm 11.4 and older ignore `min-release-age`)
+- npm 12 blocks dependency install scripts unless `allowScripts` in `package.json` allows them
+- Run `npm audit` and `npm audit signatures` after each update
 - Use `--no-verify` flag on commits to skip pre-commit hooks (avoids TTY issues during automation)
 - Test coverage must remain above 75% threshold
-- All 662 tests must pass before committing
+- All tests must pass before committing
 
 ## Architecture
 
@@ -221,12 +227,13 @@ The application supports two execution modes with shared business logic:
 **Build Process**:
 - Uses separate `tsconfig.lambda.json` that emits JavaScript to `dist/lambda/`
 - Lambda excludes test files and prototypes
-- Runtime: Node.js 22.x
+- Runtime: Node.js 26.x (keep in sync with `.nvmrc` for local dev and the matrix in
+  `.github/workflows/ci.yml`)
 - Handler path: `lambda/handlers/slackHandler.handler`
 
 **Infrastructure** (`infrastructure/whatsontv-stack.ts`):
 - Creates Lambda function with 30s timeout, 256MB memory
-- CloudWatch Events rule for daily execution (noon UTC)
+- CloudWatch Events rule for daily execution (midnight UTC)
 - CloudWatch alarms for errors and duration
 - SNS topic for operational notifications
 - Separate stacks for dev and prod environments

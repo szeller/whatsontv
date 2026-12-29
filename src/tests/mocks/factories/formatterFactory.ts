@@ -7,22 +7,34 @@ import { jest } from '@jest/globals';
  * Options for creating a mock formatter
  */
 export interface FormatterOptions extends MockOptions<TextShowFormatter> {
-  /** Default formatted show string */
+  /**
+   * Default formatted show string
+   */
   defaultFormattedShow?: string;
   
-  /** Default formatted timed show string */
+  /**
+   * Default formatted timed show string
+   */
   defaultFormattedTimedShow?: string;
   
-  /** Default formatted untimed show string */
+  /**
+   * Default formatted untimed show string
+   */
   defaultFormattedUntimedShow?: string;
   
-  /** Default formatted multiple episodes array */
+  /**
+   * Default formatted multiple episodes array
+   */
   defaultFormattedMultipleEpisodes?: string[];
   
-  /** Default formatted network groups array */
+  /**
+   * Default formatted network groups array
+   */
   defaultFormattedNetworkGroups?: string[];
   
-  /** Custom formatters for specific shows (by ID) */
+  /**
+   * Custom formatters for specific shows (by ID)
+   */
   showFormatters?: Record<number, string>;
 }
 
@@ -52,21 +64,17 @@ export function createMockFormatter(
     formatUntimedShow: jest.fn((show: Show) => {
       // If we have a custom formatter for this show ID, use it
       const custom = options.showFormatters?.[show.id];
-      if (custom !== undefined && custom !== '') {
-        return custom;
-      }
-      
       // Otherwise use the default or a generic string
-      return options.defaultFormattedUntimedShow ?? `Untimed Show: ${show.name}`;
+      return custom === undefined || custom === ''
+        ? options.defaultFormattedUntimedShow ?? `Untimed Show: ${show.name}`
+        : custom;
     }),
     
     formatMultipleEpisodes: jest.fn((shows: Show[]) => {
-      if (options.defaultFormattedMultipleEpisodes) {
-        return [...options.defaultFormattedMultipleEpisodes];
-      }
-      
-      // Generate a default array of formatted shows
-      return shows.map(show => `Multiple Episodes: ${show.name}`);
+      // Without a configured default, generate an array of formatted shows
+      return options.defaultFormattedMultipleEpisodes
+        ? [...options.defaultFormattedMultipleEpisodes]
+        : shows.map(show => `Multiple Episodes: ${show.name}`);
     }),
     
     formatNetwork: jest.fn((network: string, shows: Show[]) => {

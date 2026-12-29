@@ -1,4 +1,8 @@
-import { createMockSlackClient, createMockSlackClientFactory } from './slackClientFactory.js';
+import {
+  createMockSlackClient,
+  createMockSlackClientFactory,
+  type SlackClientOptions
+} from './slackClientFactory.js';
 import { MockSlackClient } from '../implementations/mockSlackClient.js';
 import type { SlackClient } from '../../../interfaces/slackClient.js';
 
@@ -14,13 +18,11 @@ describe('slackClientFactory', () => {
     
     it('should pass options to the MockSlackClient constructor', async () => {
       // Arrange
-      const options = { logToConsole: true };
+      const options: SlackClientOptions = { debugMode: 'store' };
       
       // Act
       const client = createMockSlackClient(options);
       
-      // Since we've disabled console logging in MockSlackClient to avoid test output clutter,
-      // we'll just verify the client is created correctly
       expect(client).toBeInstanceOf(MockSlackClient);
       
       // Send a test message to verify basic functionality
@@ -28,6 +30,7 @@ describe('slackClientFactory', () => {
       const messages = client.getMessages();
       expect(messages).toHaveLength(1);
       expect(messages[0].channel).toBe('test');
+      expect(client.getDebugLogs()).toContain('Channel: test');
     });
   });
   
@@ -56,14 +59,12 @@ describe('slackClientFactory', () => {
     
     it('should pass options to all created clients', async () => {
       // Arrange
-      const options = { logToConsole: true };
+      const options: SlackClientOptions = { debugMode: 'store' };
       const factory = createMockSlackClientFactory(options);
       
       // Act
-      const client = factory() as MockSlackClient;
+      const client = factory();
       
-      // Since we've disabled console logging in MockSlackClient to avoid test output clutter,
-      // we'll just verify the client is created correctly and functions as expected
       expect(client).toBeInstanceOf(MockSlackClient);
       
       // Send a test message to verify basic functionality
@@ -72,6 +73,7 @@ describe('slackClientFactory', () => {
       expect(messages).toHaveLength(1);
       expect(messages[0].channel).toBe('test-factory');
       expect(messages[0].text).toBe('test-message');
+      expect(client.getDebugLogs()).toContain('Channel: test-factory');
     });
   });
 });

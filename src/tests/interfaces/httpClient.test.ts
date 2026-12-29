@@ -103,8 +103,11 @@ describe('HttpClient Interface', () => {
         .get('/test')
         .reply(200, invalidJson, { 'content-type': 'application/json' });
       
-      // Verify the error is thrown correctly
-      await expect(client.get<unknown>('/test')).rejects.toThrow();
+      // Execute the method
+      const result = await client.get<unknown>('/test');
+
+      // Verify the result - should return the raw body, as POST does
+      expect(result.data).toBe(invalidJson);
     });
 
     it('should handle network errors', async () => {

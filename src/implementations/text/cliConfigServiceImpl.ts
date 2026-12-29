@@ -6,10 +6,6 @@ import { injectable } from 'tsyringe';
 import yargs from 'yargs';
 
 import type { CliArgs as CliArguments } from '../../types/cliArgs.js';
-
-type StringOrArray = string | string[] | undefined;
-import { getTodayDate } from '../../utils/dateUtils.js';
-import { getStringValue } from '../../utils/stringUtils.js';
 import {
   toStringArray,
   mergeShowOptions
@@ -33,14 +29,11 @@ export class CliConfigServiceImpl extends BaseConfigServiceImpl {
 
   /**
    * Initialize the service by parsing CLI arguments and loading config
-   * @private
+   * @protected
    */
-  private initialize(): void {
+  protected initialize(): void {
     // Parse command line arguments
     this.cliArgs = this.parseArgs();
-
-    // Store date string for base class getDate() method
-    this.dateString = this.cliArgs.date;
 
     // Load configuration
     this.appConfig = this.loadConfig();
@@ -53,6 +46,9 @@ export class CliConfigServiceImpl extends BaseConfigServiceImpl {
 
     // Set initial show options from config
     this.showOptions = mergeShowOptions(this.cliArgs, this.appConfig);
+
+    // Store date string for base class getDate() method
+    this.dateString = this.showOptions.date ?? '';
   }
 
   /**
@@ -70,21 +66,18 @@ export class CliConfigServiceImpl extends BaseConfigServiceImpl {
     // Parse the arguments - use parseSync to ensure we get a synchronous result
     const parsedArguments = yargsInstance.parseSync();
 
-    // Convert to our CliArgs type with proper type handling
+    type StringOrArray = string | string[] | undefined;
+
+    // Convert to our CliArgs type with proper type handling. Options that weren't passed stay
+    // empty, so mergeShowOptions can fall back to config.json.
     return {
-      date: getStringValue(
-        (parsedArguments.date as string | undefined) ?? '', getTodayDate()
-      ),
-      country: getStringValue(
-        (parsedArguments.country as string | undefined) ?? '', 'US'
-      ),
+      date: (parsedArguments.date as string | undefined) ?? '',
+      country: (parsedArguments.country as string | undefined) ?? '',
       types: toStringArray(parsedArguments.types as StringOrArray),
       networks: toStringArray(parsedArguments.networks as StringOrArray),
       genres: toStringArray(parsedArguments.genres as StringOrArray),
       languages: toStringArray(parsedArguments.languages as StringOrArray),
-      minAirtime: getStringValue(
-        (parsedArguments.minAirtime as string | undefined) ?? '', '18:00'
-      ),
+      minAirtime: (parsedArguments.minAirtime as string | undefined) ?? '',
       debug: parsedArguments.debug as boolean,
       groupByNetwork: true // Default to true, not configurable via CLI yet
     };
@@ -101,15 +94,13 @@ export class CliConfigServiceImpl extends BaseConfigServiceImpl {
       .option({
         date: {
           alias: 'd',
-          describe: 'Date to show TV listings for (format: YYYY-MM-DD)',
-          type: 'string',
-          default: getTodayDate()
+          describe: 'Date to show TV listings for (format: YYYY-MM-DD, default: today)',
+          type: 'string'
         },
         country: {
           alias: 'c',
-          describe: 'Country code (e.g., US, UK, CA)',
-          type: 'string',
-          default: 'US'
+          describe: 'Country code (e.g., US, GB, CA; default: config.json, then US)',
+          type: 'string'
         },
         types: {
           alias: 't',
@@ -136,9 +127,8 @@ export class CliConfigServiceImpl extends BaseConfigServiceImpl {
           coerce: (argument: string) => toStringArray(argument)
         },
         minAirtime: {
-          describe: 'Minimum airtime to include (format: HH:MM, 24-hour format)',
-          type: 'string',
-          default: '18:00'
+          describe: 'Minimum airtime to include (24-hour HH:MM; default: config.json, then 18:00)',
+          type: 'string'
         },
         debug: {
           alias: 'D',
