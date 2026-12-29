@@ -22,7 +22,7 @@ describe('stringUtils', () => {
     });
 
     it('should return true for undefined', () => {
-      expect(isEmptyString()).toBe(true);
+      expect(isEmptyString(undefined)).toBe(true);
     });
 
     it('should return true for empty string', () => {
@@ -52,7 +52,7 @@ describe('stringUtils', () => {
     });
 
     it('should return false for undefined', () => {
-      expect(hasContent()).toBe(false);
+      expect(hasContent(undefined)).toBe(false);
     });
 
     it('should return false for empty string', () => {
@@ -82,7 +82,7 @@ describe('stringUtils', () => {
     });
 
     it('should return true for undefined', () => {
-      expect(isEmptyArray()).toBe(true);
+      expect(isEmptyArray(undefined)).toBe(true);
     });
 
     it('should return true for empty array', () => {
@@ -109,7 +109,7 @@ describe('stringUtils', () => {
     });
 
     it('should return false for undefined', () => {
-      expect(hasElements()).toBe(false);
+      expect(hasElements(undefined)).toBe(false);
     });
 
     it('should return false for empty array', () => {

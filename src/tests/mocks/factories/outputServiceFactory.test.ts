@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, jest } from '@jest/globals';
 import { createMockOutputService } from './outputServiceFactory.js';
+import type { OutputService } from '../../../interfaces/outputService.js';
 import type { Show } from '../../../schemas/domain.js';
 
 describe('OutputServiceFactory', () => {
@@ -59,7 +60,7 @@ describe('OutputServiceFactory', () => {
     
     it('should apply custom implementation', async () => {
       // Arrange
-      const customRenderOutput = jest.fn().mockResolvedValue();
+      const customRenderOutput = jest.fn<OutputService['renderOutput']>().mockResolvedValue();
       
       // Act
       const service = createMockOutputService({

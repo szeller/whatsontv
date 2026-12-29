@@ -3,16 +3,16 @@
  */
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { container } from 'tsyringe';
-import { SlackShowFormatterImpl } from '../../../implementations/slack/slackShowFormatterImpl';
-import { ShowBuilder } from '../../fixtures/helpers/showFixtureBuilder';
-import type { Show } from '../../../schemas/domain';
+import { SlackShowFormatterImpl } from '../../../implementations/slack/slackShowFormatterImpl.js';
+import { ShowBuilder } from '../../fixtures/helpers/showFixtureBuilder.js';
+import type { Show } from '../../../schemas/domain.js';
 import {
   isSectionBlock,
   isHeaderBlock,
   isContextBlock,
   type SlackSectionBlock,
   type SlackContextBlock
-} from '../../../interfaces/slackClient';
+} from '../../../interfaces/slackClient.js';
 
 const TEST_SHOW_NO_AIRTIME = 'Test Show No Airtime';
 const NO_EPISODES_FOUND = 'No episodes found';
@@ -66,7 +66,7 @@ describe('SlackShowFormatterImpl', () => {
       expect(result.type).toBe('section');
       expect(isSectionBlock(result)).toBe(true);
 
-      const sectionBlock = result as SlackSectionBlock;
+      const sectionBlock = result;
       expect(sectionBlock.text.type).toBe('mrkdwn');
       expect(sectionBlock.text.text).toContain('Test Show');
     });
@@ -91,7 +91,7 @@ describe('SlackShowFormatterImpl', () => {
       expect(result.type).toBe('section');
       expect(isSectionBlock(result)).toBe(true);
 
-      const sectionBlock = result as SlackSectionBlock;
+      const sectionBlock = result;
       expect(sectionBlock.text.type).toBe('mrkdwn');
       expect(sectionBlock.text.text).toContain(TEST_SHOW_NO_AIRTIME);
     });
@@ -386,7 +386,7 @@ describe('SlackShowFormatterImpl', () => {
   describe('formatMultipleEpisodes edge cases', () => {
     it('should handle null or undefined shows array', () => {
       // Act with null
-      const resultNull = formatter.formatMultipleEpisodes(null);
+      const resultNull = formatter.formatMultipleEpisodes(null as unknown as Show[]);
       
       // Assert
       expect(resultNull).toHaveLength(1);
@@ -395,7 +395,7 @@ describe('SlackShowFormatterImpl', () => {
       expect(sectionBlockNull.text.text).toBe(NO_EPISODES_FOUND);
       
       // Act with undefined
-      const resultUndefined = formatter.formatMultipleEpisodes();
+      const resultUndefined = formatter.formatMultipleEpisodes(undefined as unknown as Show[]);
       
       // Assert
       expect(resultUndefined).toHaveLength(1);

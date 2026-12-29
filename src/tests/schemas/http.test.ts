@@ -2,8 +2,8 @@
  * Tests for HTTP schemas
  */
 import { describe, it, expect } from '@jest/globals';
-import { requestOptionsSchema, httpResponseSchema } from '../../schemas/http';
-import type { RequestOptionsSchema } from '../../schemas/http';
+import { requestOptionsSchema, httpResponseSchema } from '../../schemas/http.js';
+import type { RequestOptionsSchema } from '../../schemas/http.js';
 
 describe('HTTP Schemas', () => {
   describe('requestOptionsSchema', () => {
@@ -28,7 +28,7 @@ describe('HTTP Schemas', () => {
 
       // Assert
       expect(result.success).toBe(true);
-      if (result.success === true) {
+      if (result.success) {
         expect(result.data).toEqual(validOptions);
       }
     });
@@ -55,7 +55,7 @@ describe('HTTP Schemas', () => {
 
       // Assert
       expect(result.success).toBe(false);
-      if (result.success === false) {
+      if (!result.success) {
         expect(result.error.issues[0].path).toContain('timeout');
       }
     });
@@ -71,7 +71,7 @@ describe('HTTP Schemas', () => {
 
       // Assert
       expect(result.success).toBe(false);
-      if (result.success === false) {
+      if (!result.success) {
         expect(result.error.issues[0].path).toContain('headers');
       }
     });
@@ -89,7 +89,7 @@ describe('HTTP Schemas', () => {
 
       // Assert
       expect(result.success).toBe(false);
-      if (result.success === false) {
+      if (!result.success) {
         expect(result.error.issues[0].path).toContain('query');
       }
     });
@@ -112,7 +112,7 @@ describe('HTTP Schemas', () => {
 
       // Assert
       expect(result.success).toBe(true);
-      if (result.success === true) {
+      if (result.success) {
         expect(result.data).toEqual(validResponse);
       }
     });
@@ -144,7 +144,7 @@ describe('HTTP Schemas', () => {
 
       // Assert
       expect(result.success).toBe(false);
-      if (result.success === false) {
+      if (!result.success) {
         expect(result.error.issues[0].path).toContain('status');
       }
     });
@@ -161,7 +161,7 @@ describe('HTTP Schemas', () => {
 
       // Assert
       expect(result.success).toBe(false);
-      if (result.success === false) {
+      if (!result.success) {
         expect(result.error.issues[0].path).toContain('status');
       }
     });

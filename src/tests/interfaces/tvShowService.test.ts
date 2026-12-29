@@ -107,7 +107,7 @@ describe('TvShowService Interface', () => {
   });
 
   describe('fetchShows', () => {
-    it('fetches network shows by default', async () => {
+    it('fetches the network schedule by default', async () => {
       // Mock the HTTP client to return network schedule data
       jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
         data: networkScheduleFixtures,
@@ -128,7 +128,7 @@ describe('TvShowService Interface', () => {
       );
     });
 
-    it('fetches web shows when specified', async () => {
+    it('fetches the web schedule by default', async () => {
       // Mock the HTTP client to return web schedule data
       jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
         data: webScheduleFixtures,
@@ -136,8 +136,8 @@ describe('TvShowService Interface', () => {
         headers: {}
       });
       
-      // Call the method being tested with web option
-      const result = await service.fetchShows({ fetchSource: 'web' });
+      // Call the method being tested
+      const result = await service.fetchShows({});
       
       // Verify the result
       expect(result).toBeDefined();

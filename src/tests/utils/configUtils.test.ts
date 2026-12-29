@@ -20,7 +20,7 @@ const TEST_DATE = '2025-04-01';
 describe('configUtils', () => {
   describe('toStringArray', () => {
     it('should handle undefined values', () => {
-      expect(toStringArray()).toEqual([]);
+      expect(toStringArray(undefined)).toEqual([]);
     });
 
     it('should handle null values', () => {
@@ -80,11 +80,11 @@ describe('configUtils', () => {
     });
 
     it('should handle undefined fallback array', () => {
-      expect(mergeArraysWithPriority(['a', 'b'])).toEqual(['a', 'b']);
+      expect(mergeArraysWithPriority(['a', 'b'], undefined)).toEqual(['a', 'b']);
     });
 
     it('should handle both arrays undefined', () => {
-      expect(mergeArraysWithPriority()).toEqual([]);
+      expect(mergeArraysWithPriority(undefined, undefined)).toEqual([]);
     });
 
     it('should handle null primary array', () => {

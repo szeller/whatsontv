@@ -51,8 +51,7 @@ describe('Lambda Handler Logic - Isolated Tests', () => {
           types: [],
           networks: [],
           genres: [],
-          languages: [],
-          fetchSource: 'network'
+          languages: []
         },
         cliOptions: {
           debug: false,
@@ -88,8 +87,7 @@ describe('Lambda Handler Logic - Isolated Tests', () => {
           types: [],
           networks: [],
           genres: [],
-          languages: [],
-          fetchSource: 'network'
+          languages: []
         },
         cliOptions: {
           debug: false,
@@ -209,8 +207,7 @@ describe('Lambda Handler Logic - Isolated Tests', () => {
           types: [],
           networks: [],
           genres: [],
-          languages: [],
-          fetchSource: 'network'
+          languages: []
         },
         cliOptions: {
           debug: false,

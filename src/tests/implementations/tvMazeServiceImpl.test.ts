@@ -200,7 +200,7 @@ describe('TvMazeServiceImpl', () => {
       expect(shows[0].network).toBeTruthy();
     });
 
-    it('fetches both network and web shows when fetchSource is all', async () => {
+    it('fetches both network and web shows', async () => {
       // Create test fixture data using the builder
       const todayDate = getTodayDate();
       

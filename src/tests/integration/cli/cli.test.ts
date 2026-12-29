@@ -7,7 +7,7 @@
 import { container } from '../../../textCliContainer.js';
 import { runCli } from './cliTestRunner.js';
 import { createMockHttpClient } from '../../mocks/factories/httpClientFactory.js';
-import type { HttpClient } from '../../../interfaces/httpClient.js';
+import type { HttpClient, HttpResponse } from '../../../interfaces/httpClient.js';
 import { getTodayDate } from '../../../utils/dateUtils.js';
 import { 
   getNetworkScheduleUrl, 
@@ -114,9 +114,9 @@ describe('CLI Integration Tests', () => {
       expect(isFoundShow).toBe(true);
     });
     
-    test('should display web shows when --fetch=web flag is used', async () => {
-      // Run CLI with web fetch option
-      const result = await runCli({ fetch: 'web' });
+    test('should display web shows by default', async () => {
+      // Run CLI with default options
+      const result = await runCli({});
       
       // Load web schedule fixture
       const webData = Fixtures.tvMaze.getSchedule('web-schedule') as 
@@ -147,9 +147,9 @@ describe('CLI Integration Tests', () => {
       ).toBe(true);
     });
     
-    test('should display both network and web shows when --fetch=all flag is used', async () => {
-      // Run CLI with all fetch option
-      const result = await runCli({ fetch: 'all' });
+    test('should display both network and web shows', async () => {
+      // Run CLI with default options
+      const result = await runCli({});
       
       // Verify that the output contains shows from both sources
       const networkData = Fixtures.tvMaze.getSchedule('network-schedule') as 
@@ -188,8 +188,7 @@ describe('CLI Integration Tests', () => {
       
       // Set up a malformed response for the network schedule endpoint
       const networkUrl = getNetworkScheduleUrl(today);
-      // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
-      jest.spyOn(mockHttpClient, 'get').mockImplementation(async (url) => {
+      const respondMalformed = (url: string): HttpResponse<unknown> => {
         if (url === networkUrl) {
           return {
             status: 200,
@@ -209,10 +208,12 @@ describe('CLI Integration Tests', () => {
           headers: {},
           data: null
         };
-      });
+      };
+      // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
+      jest.spyOn(mockHttpClient, 'get').mockImplementation(async (url) => respondMalformed(url));
       
-      // Run CLI with all fetch option to try both endpoints
-      const result = await runCli({ fetch: 'all' });
+      // Run the CLI, which queries both endpoints
+      const result = await runCli({});
       
       // The application handles errors gracefully without exiting with an error code
       expect(result.exitCode).toBe(0);

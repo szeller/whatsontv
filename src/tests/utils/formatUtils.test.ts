@@ -30,7 +30,7 @@ describe('formatUtils', () => {
     });
 
     it('should return the default unknown label when network is undefined', () => {
-      expect(formatNetworkName()).toBe(UNKNOWN_NETWORK);
+      expect(formatNetworkName(undefined)).toBe(UNKNOWN_NETWORK);
     });
 
     it('should return the custom unknown label when provided', () => {
@@ -48,7 +48,7 @@ describe('formatUtils', () => {
     });
 
     it('should return the default unknown label when type is undefined', () => {
-      expect(formatShowType()).toBe(UNKNOWN_TYPE);
+      expect(formatShowType(undefined)).toBe(UNKNOWN_TYPE);
     });
 
     it('should return the custom unknown label when provided', () => {
@@ -80,7 +80,7 @@ describe('formatUtils', () => {
     });
 
     it('should return empty string for undefined show', () => {
-      expect(formatEpisodeInfo()).toBe('');
+      expect(formatEpisodeInfo(undefined)).toBe('');
     });
 
     it('should return episode number if season is missing', () => {
@@ -347,7 +347,7 @@ describe('formatUtils', () => {
     });
 
     it('should handle undefined network', () => {
-      const [header, separator] = formatNetworkHeader();
+      const [header, separator] = formatNetworkHeader(undefined);
       expect(header).toBe(UNKNOWN_NETWORK_HEADER);
       expect(separator).toBe(NETWORK_HEADER_SEPARATOR);
     });

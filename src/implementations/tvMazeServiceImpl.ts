@@ -116,13 +116,41 @@ export class TvMazeServiceImpl implements TvShowService {
   }
 
   /**
+   * Deduplicate shows based on unique combination of show ID and episode
+   * @param shows Shows to deduplicate
+   * @returns Deduplicated shows
+   * @private
+   */
+  private deduplicateShows(shows: Show[]): Show[] {
+    if (!Array.isArray(shows) || shows.length === 0) {
+      return [];
+    }
+
+    const seenKeys = new Set<string>();
+    const dedupedShows: Show[] = [];
+
+    for (const show of shows) {
+      // Create a unique key using show ID, season, and episode number
+      const key = `${show.id}-${show.season}-${show.number}`;
+      if (seenKeys.has(key)) {
+        continue;
+      }
+
+      seenKeys.add(key);
+      dedupedShows.push(show);
+    }
+
+    return dedupedShows;
+  }
+
+  /**
    * Apply filters to shows based on options
    * @param shows Shows to filter
    * @param options Filter options
    * @returns Filtered shows
-   * @private
+   * @protected
    */
-  private applyFilters(shows: Show[], options: ShowOptions): Show[] {
+  protected applyFilters(shows: Show[], options: ShowOptions): Show[] {
     if (!Array.isArray(shows) || shows.length === 0) {
       return [];
     }
@@ -232,34 +260,6 @@ export class TvMazeServiceImpl implements TvShowService {
     }
 
     return filteredShows;
-  }
-
-  /**
-   * Deduplicate shows based on unique combination of show ID and episode
-   * @param shows Shows to deduplicate
-   * @returns Deduplicated shows
-   * @private
-   */
-  private deduplicateShows(shows: Show[]): Show[] {
-    if (!Array.isArray(shows) || shows.length === 0) {
-      return [];
-    }
-
-    const seenKeys = new Set<string>();
-    const dedupedShows: Show[] = [];
-
-    for (const show of shows) {
-      // Create a unique key using show ID, season, and episode number
-      const key = `${show.id}-${show.season}-${show.number}`;
-      if (seenKeys.has(key)) {
-        continue;
-      }
-
-      seenKeys.add(key);
-      dedupedShows.push(show);
-    }
-
-    return dedupedShows;
   }
 
   /**

@@ -280,11 +280,6 @@ describe('TextOutputServiceImpl', () => {
           callOrder.push('footer');
           return super.renderFooter();
         }
-        
-        protected async renderDebugInfo(shows: Show[], date: Date): Promise<void> {
-          callOrder.push('debug');
-          await super.renderDebugInfo(shows, date);
-        }
       }
       
       // Create the tracking service
@@ -301,7 +296,6 @@ describe('TextOutputServiceImpl', () => {
       expect(callOrder).toContain('header');
       expect(callOrder).toContain('content');
       expect(callOrder).toContain('footer');
-      expect(callOrder).not.toContain('debug'); // Debug mode is false
       
       // Verify order
       expect(callOrder.indexOf('header')).toBeLessThan(callOrder.indexOf('content'));

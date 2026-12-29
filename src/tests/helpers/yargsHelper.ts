@@ -39,7 +39,6 @@ const defaultArguments: CliArguments & Record<string, unknown> = {
   slack: false,
   help: false,
   debug: false,
-  fetch: 'all',
   limit: 10,
   time: false,
   groupByNetwork: true,

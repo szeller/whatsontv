@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, jest } from '@jest/globals';
 import { createMockTvShowService } from './tvShowServiceFactory.js';
+import type { TvShowService } from '../../../interfaces/tvShowService.js';
 import type { Show } from '../../../schemas/domain.js';
 import type { ShowOptions } from '../../../schemas/config.js';
 
@@ -52,8 +53,7 @@ describe('TvShowServiceFactory', () => {
         types: [],
         networks: [],
         genres: [],
-        languages: ['English'],
-        fetchSource: 'all'
+        languages: ['English']
       };
       
       const result = await service.fetchShows(options);
@@ -170,7 +170,8 @@ describe('TvShowServiceFactory', () => {
     
     it('should apply custom implementation methods', async () => {
       // Arrange
-      const mockFetchShows = jest.fn().mockResolvedValue([sampleShow]);
+      const mockFetchShows = jest.fn<TvShowService['fetchShows']>()
+        .mockResolvedValue([sampleShow]);
       
       // Act
       const service = createMockTvShowService({

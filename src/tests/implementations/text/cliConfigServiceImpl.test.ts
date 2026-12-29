@@ -45,7 +45,6 @@ class TestCliConfigService extends CliConfigServiceImpl {
   private mockCliArgs: Partial<CliArguments> = {
     date: getTodayDate(),
     debug: false,
-    fetch: 'network',
     types: [],
     networks: []
   };
@@ -161,12 +160,6 @@ class TestCliConfigService extends CliConfigServiceImpl {
       : undefined;
   }
 
-  private getFetchMode(): 'network' | 'web' | 'all' {
-    const fetch = this.mockCliArgs.fetch;
-    const validModes = ['network', 'web', 'all'] as const;
-    return validModes.find((mode) => mode === fetch) ?? 'all';
-  }
-
   public setMockCliArgs(arguments_: Partial<CliArguments>): void {
     this.mockCliArgs = {
       ...this.mockCliArgs,
@@ -229,7 +222,6 @@ class TestCliConfigService extends CliConfigServiceImpl {
         this.mockCliArgs.languages : ['English'],
       minAirtime: hasMinAirtime ? this.mockCliArgs.minAirtime : '18:00',
       debug: Boolean(this.mockCliArgs.debug),
-      fetch: this.getFetchMode(),
       groupByNetwork: Boolean(this.mockCliArgs.groupByNetwork)
     } as CliArguments;
   }

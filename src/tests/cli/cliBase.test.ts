@@ -45,14 +45,12 @@ describe('CLI', () => {
     getEnvironment: jest.fn<() => string>().mockReturnValue('test'),
     getShowOptions: jest.fn<() => ShowOptions>().mockReturnValue({
       date: TEST_DATE,
-      country: 'US',
-      fetchSource: 'network'
+      country: 'US'
     }),
     getShowOption: jest.fn<(key: string) => unknown>().mockImplementation((key) => {
       const options = {
         date: TEST_DATE,
-        country: 'US',
-        fetchSource: 'network'
+        country: 'US'
       };
       return options[key as keyof typeof options];
     }),
@@ -115,13 +113,12 @@ describe('CLI', () => {
     expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockShows);
   });
 
-  it('should show network shows when network type is requested', async () => {
+  it('should render fetched network shows', async () => {
     // Arrange
     const mockNetworkShows = Fixtures.domain.getNetworkShows();
     mockConfigService.getShowOptions.mockReturnValue({
       date: TEST_DATE,
-      country: 'US',
-      fetchSource: 'network'
+      country: 'US'
     });
     mockTvShowService.fetchShows.mockResolvedValue(mockNetworkShows);
 
@@ -133,13 +130,12 @@ describe('CLI', () => {
     expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockNetworkShows);
   });
 
-  it('should show streaming shows when streaming type is requested', async () => {
+  it('should render fetched streaming shows', async () => {
     // Arrange
     const mockStreamingShows = Fixtures.domain.getStreamingShows();
     mockConfigService.getShowOptions.mockReturnValue({
       date: TEST_DATE,
-      country: 'US',
-      fetchSource: 'web'
+      country: 'US'
     });
     mockTvShowService.fetchShows.mockResolvedValue(mockStreamingShows);
 

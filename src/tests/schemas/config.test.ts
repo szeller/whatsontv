@@ -33,7 +33,7 @@ describe('config schemas', () => {
     });
 
     it('should provide default empty array', () => {
-      const result = showNameFilterSchema.parse();
+      const result = showNameFilterSchema.parse(undefined);
       expect(result).toEqual([]);
     });
 

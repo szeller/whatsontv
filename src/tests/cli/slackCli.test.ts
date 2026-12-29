@@ -49,12 +49,13 @@ describe('Slack CLI Tests', () => {
       const testContainer = container.createChildContainer();
       const mockProcessOutput = { error: jest.fn() };
       testContainer.register('ProcessOutput', { useValue: mockProcessOutput });
-      testContainer.resolve = jest.fn().mockImplementation((serviceName: string) => {
+      const mockResolve = jest.fn<(serviceName: string) => unknown>((serviceName) => {
         if (serviceName === 'ProcessOutput') {
           return mockProcessOutput;
         }
         throw new Error(errorMessage);
       });
+      testContainer.resolve = mockResolve as unknown as typeof testContainer.resolve;
 
       // Act & Assert
       expect(() => {

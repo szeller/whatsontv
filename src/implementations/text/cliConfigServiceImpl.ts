@@ -31,9 +31,9 @@ export class CliConfigServiceImpl extends BaseConfigServiceImpl {
 
   /**
    * Initialize the service by parsing CLI arguments and loading config
-   * @private
+   * @protected
    */
-  private initialize(): void {
+  protected initialize(): void {
     // Parse command line arguments
     this.cliArgs = this.parseArgs();
 

@@ -15,7 +15,7 @@ npm run shows             # Alias for npm start
 ```bash
 npm run build             # Build declarations only (main tsconfig)
 npm run build:lambda      # Build Lambda function with JS output (tsconfig.lambda.json)
-npm run typecheck         # Run TypeScript compiler without emitting files
+npm run typecheck         # Type-check source, tests, and CDK code
 ```
 
 ### Testing
