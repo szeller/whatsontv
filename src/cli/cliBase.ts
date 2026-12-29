@@ -5,7 +5,7 @@ import type { ProcessOutput } from '../interfaces/processOutput.js';
 import type { TvShowService } from '../interfaces/tvShowService.js';
 import type { ConfigService } from '../interfaces/configService.js';
 import type { Show } from '../schemas/domain.js';
-import { formatError, handleMainError, isDirectExecution } from '../utils/errorHandling.js';
+import { handleMainError, isDirectExecution } from '../utils/errorHandling.js';
 import { OutputService } from '../interfaces/outputService.js';
 
 /**
@@ -27,24 +27,12 @@ export class BaseCliApplication {
 
   /**
    * Run the CLI application
+   * @throws If fetching or rendering fails, so the caller can report the failure
    */
   public async run(): Promise<void> {
-    try {
-      // Get configuration options for fetching shows
-      const showOptions = this.configService.getShowOptions();
-      
-      try {
-        // Fetch TV shows
-        const shows = await this.tvShowService.fetchShows(showOptions);
-        
-        // Process the shows
-        await this.processShows(shows);
-      } catch (error) {
-        this.processOutput.error(`Error fetching TV shows: ${formatError(error)}`);
-      }
-    } catch (error) {
-      this.processOutput.error(`Unexpected error: ${formatError(error)}`);
-    }
+    const showOptions = this.configService.getShowOptions();
+    const shows = await this.tvShowService.fetchShows(showOptions);
+    await this.processShows(shows);
   }
   
   /**

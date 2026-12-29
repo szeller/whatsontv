@@ -163,34 +163,6 @@ describe('Lambda Handler Logic - Isolated Tests', () => {
       expect(body.message).toBe('TV shows successfully processed and sent to Slack');
       expect(body.requestId).toBe('test-request-123');
     });
-
-    test('should format error response correctly', () => {
-      const createErrorResponse = (
-        error: Error, 
-        requestId: string
-      ): {
-        statusCode: number;
-        body: string;
-      } => ({
-        statusCode: 500,
-        body: JSON.stringify({
-          error: error.message,
-          message: 'Failed to process TV shows',
-          requestId: requestId
-        })
-      });
-
-      const testError = new Error('Test error message');
-      const response = createErrorResponse(testError, 'test-request-456');
-      
-      expect(response.statusCode).toBe(500);
-      expect(typeof response.body).toBe('string');
-      
-      const body = JSON.parse(response.body);
-      expect(body.error).toBe('Test error message');
-      expect(body.message).toBe('Failed to process TV shows');
-      expect(body.requestId).toBe('test-request-456');
-    });
   });
 
   describe('Service Registration', () => {

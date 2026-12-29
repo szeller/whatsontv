@@ -123,17 +123,13 @@ describe('TvMazeServiceImpl', () => {
       expect(shows).toEqual([]);
     });
 
-    it('handles HTTP errors', async () => {
-      // Mock an HTTP error
-      jest.spyOn(mockHttpClient, 'get').mockRejectedValueOnce(
-        new Error(NETWORK_ERROR)
-      );
+    it('throws when every schedule fails', async () => {
+      // Arrange
+      jest.spyOn(mockHttpClient, 'get').mockRejectedValue(new Error(NETWORK_ERROR));
 
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-
-      // Verify the result is an empty array on error
-      expect(shows).toEqual([]);
+      // Act & Assert
+      await expect(tvMazeService.fetchShows({ date: TEST_DATE }))
+        .rejects.toThrow('Failed to fetch TV schedules: Network error; Network error');
     });
 
     it('transforms schedule data correctly', async () => {
@@ -258,66 +254,42 @@ describe('TvMazeServiceImpl', () => {
       expect(webShowIds).toHaveLength(2);
     });
     
-    it('handles non-array response data', async () => {
-      // Mock a response with non-array data
-      jest.spyOn(mockHttpClient, 'get').mockResolvedValueOnce({
+    it.each([
+      { failing: 'network', surviving: 'web' },
+      { failing: 'web', surviving: 'network' }
+    ])('still returns $surviving shows when the $failing schedule fails', async ({ failing }) => {
+      // Arrange
+      const survivingItem = failing === 'network'
+        ? TvMazeScheduleItemBuilder.createWebScheduleItem()
+        : TvMazeScheduleItemBuilder.createNetworkScheduleItem();
+      // eslint-disable-next-line @typescript-eslint/require-await -- mock returns Promise
+      const getMock = jest.spyOn(mockHttpClient, 'get').mockImplementation(async (url) => {
+        const source = url.includes('/schedule/web') ? 'web' : 'network';
+        if (source === failing) {
+          throw new Error(NETWORK_ERROR);
+        }
+        return { data: [survivingItem], status: 200, headers: {} };
+      });
+
+      // Act
+      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
+
+      // Assert
+      expect(getMock).toHaveBeenCalledTimes(2);
+      expect(shows).toHaveLength(1);
+    });
+
+    it('throws when every response is not a list', async () => {
+      // Arrange
+      jest.spyOn(mockHttpClient, 'get').mockResolvedValue({
         data: { error: 'Invalid data' },
         status: 200,
         headers: {}
       });
 
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-
-      // Verify the result is an empty array
-      expect(shows).toEqual([]);
-    });
-    
-    it('handles errors in the getSchedule method', async () => {
-      // Save the original NODE_ENV and set it to production to test error logging
-      const originalNodeEnvironment = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-      
-      // Mock the HTTP client to throw an error
-      jest.spyOn(mockHttpClient, 'get').mockRejectedValueOnce(
-        new Error(NETWORK_ERROR)
-      );
-      
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-      
-      // Verify the result is an empty array
-      expect(shows).toEqual([]);
-      
-      // Note: Error logging is now handled by LoggerService instead of console.error
-      // The service will gracefully handle errors and return empty array
-      
-      // Restore NODE_ENV
-      process.env.NODE_ENV = originalNodeEnvironment;
-    });
-    
-    it('handles errors in the fetchShows method', async () => {
-      // Mock the HTTP client to throw an error
-      jest.spyOn(mockHttpClient, 'get').mockRejectedValueOnce(
-        new Error(NETWORK_ERROR)
-      );
-
-      // Save the original NODE_ENV and set it to production to test error logging
-      const originalNodeEnvironment = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-      
-      // Spy on console.error
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => { /* noop */ });
-      
-      // Call the method under test
-      const shows = await tvMazeService.fetchShows({ date: TEST_DATE });
-      
-      // Verify the result is an empty array
-      expect(shows).toEqual([]);
-      
-      // Restore NODE_ENV and console.error
-      process.env.NODE_ENV = originalNodeEnvironment;
-      consoleErrorSpy.mockRestore();
+      // Act & Assert
+      await expect(tvMazeService.fetchShows({ date: TEST_DATE }))
+        .rejects.toThrow('TVMaze API returned object instead of a list (status 200)');
     });
   });
   

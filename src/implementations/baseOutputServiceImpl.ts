@@ -42,6 +42,8 @@ export abstract class BaseOutputServiceImpl<TOutput> implements OutputService {
       await this.renderFooter();
     } catch (error) {
       await this.handleError(error);
+      // Rethrow so callers can report the failure (non-zero exit, Lambda alarm)
+      throw error;
     }
   }
   

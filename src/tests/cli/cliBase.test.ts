@@ -147,29 +147,24 @@ describe('CLI', () => {
     expect(mockOutputService.renderOutput).toHaveBeenCalledWith(mockStreamingShows);
   });
 
-  it('should handle errors when fetching shows', async () => {
+  it('should reject when fetching shows fails', async () => {
     // Arrange
     const testError = new Error('Test error');
     mockTvShowService.fetchShows.mockRejectedValue(testError);
 
-    // Act
-    await cliApp.run();
-
-    // Assert
-    expect(mockProcessOutput.error).toHaveBeenCalledWith('Error fetching TV shows: Test error');
+    // Act & Assert
+    await expect(cliApp.run()).rejects.toThrow(testError);
+    expect(mockOutputService.renderOutput).not.toHaveBeenCalled();
   });
 
-  it('should handle unexpected errors', async () => {
+  it('should reject when reading options fails', async () => {
     // Arrange
     const testError = new Error('Unexpected test error');
     mockConfigService.getShowOptions.mockImplementation(() => {
       throw testError;
     });
 
-    // Act
-    await cliApp.run();
-
-    // Assert
-    expect(mockProcessOutput.error).toHaveBeenCalledWith('Unexpected error: Unexpected test error');
+    // Act & Assert
+    await expect(cliApp.run()).rejects.toThrow(testError);
   });
 });

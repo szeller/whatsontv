@@ -182,7 +182,7 @@ describe('CLI Integration Tests', () => {
   });
   
   describe('Error handling', () => {
-    test('should handle malformed API responses gracefully', async () => {
+    test('should fail when every API response is malformed', async () => {
       // Reset the mock HTTP client
       jest.clearAllMocks();
       
@@ -215,17 +215,9 @@ describe('CLI Integration Tests', () => {
       // Run the CLI, which queries both endpoints
       const result = await runCli({});
       
-      // The application handles errors gracefully without exiting with an error code
-      expect(result.exitCode).toBe(0);
-      
-      // Verify that the application still displays the header
-      expect(result.stdout.some(line => line.includes('WhatsOnTV'))).toBe(true);
-      
-      // Verify that the application still displays the footer
-      expect(result.stdout.some(line => line.includes('Data provided by TVMaze API'))).toBe(true);
-      
-      // The application is handling malformed responses gracefully by continuing to display
-      // what data it can, which is good behavior. We don't need to verify specific error messages.
+      // Showing no shows would hide the outage, so the run fails and says why
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.some(line => line.includes('Failed to fetch TV schedules'))).toBe(true);
     });
   });
 });

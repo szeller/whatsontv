@@ -127,10 +127,8 @@ describe('SlackOutputServiceImpl', () => {
         throw error;
       });
       
-      // Act
-      await outputService.renderOutput(testShows);
-      
-      // Assert
+      // Act & Assert
+      await expect(outputService.renderOutput(testShows)).rejects.toThrow('Formatter error');
       expect(mockSlackClient.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           channel: MOCK_CHANNEL,
@@ -144,15 +142,14 @@ describe('SlackOutputServiceImpl', () => {
       const error = new Error('Slack API error');
       mockSlackClient.sendMessage.mockRejectedValue(error);
 
-      // Act & Assert — verifies no unhandled rejection
-      await expect(outputService.renderOutput(testShows))
-        .resolves.toBeUndefined();
+      // Act & Assert
+      await expect(outputService.renderOutput(testShows)).rejects.toThrow(error);
     });
 
     it('should handle errors when sending error message to Slack', async () => {
       // Arrange
       // First call throws an error, second call also throws (when trying to send error message)
-      const firstError = new Error('Failed to send error message');
+      const firstError = new Error('Formatter failed');
       const secondError = new Error('Failed to send error message');
       
       mockFormatter.formatNetworkGroups.mockImplementation(() => {
@@ -161,9 +158,8 @@ describe('SlackOutputServiceImpl', () => {
       
       mockSlackClient.sendMessage.mockRejectedValue(secondError);
       
-      // Act & Assert — verifies no unhandled rejection
-      await expect(outputService.renderOutput(testShows))
-        .resolves.toBeUndefined();
+      // Act & Assert — the original error wins over the failed error message
+      await expect(outputService.renderOutput(testShows)).rejects.toThrow(firstError);
     });
 
     it('should handle empty shows array', async () => {

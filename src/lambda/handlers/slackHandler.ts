@@ -117,14 +117,7 @@ export const handler = async (
     // Also log to stdout for backwards compatibility
     processOutput.error(`Error processing TV shows: ${errorMessage}`);
 
-    // Return error response
-    return {
-      statusCode: 500,
-      body: JSON.stringify({
-        error: formatError(error),
-        message: 'Failed to process TV shows',
-        requestId: typedContext.awsRequestId
-      })
-    };
+    // Rethrow so AWS records a failed invocation, which triggers the errors alarm and a retry
+    throw error;
   }
 };

@@ -13,6 +13,7 @@ import {
   transformSchedule
 } from '../utils/tvMazeUtils.js';
 import { convertTimeToMinutes, getTodayDate } from '../utils/dateUtils.js';
+import { formatError } from '../utils/errorHandling.js';
 import { getStringOrDefault } from '../utils/stringUtils.js';
 
 /**
@@ -41,6 +42,7 @@ export class TvMazeServiceImpl implements TvShowService {
    * Generic method to fetch schedule data from any TVMaze API endpoint
    * @param url - The full URL to fetch data from
    * @returns Promise resolving to an array of raw schedule items
+   * @throws If the request fails or the response isn't a list
    * @private
    */
   private async getSchedule(url: string): Promise<Record<string, unknown>[]> {
@@ -83,16 +85,9 @@ export class TvMazeServiceImpl implements TvShowService {
         return response.data as Record<string, unknown>[];
       }
 
-      // Debug: Log empty or invalid response
-      this.logger.debug({
-        url,
-        operation: 'getSchedule',
-        responseType: typeof response.data,
-        isArray: Array.isArray(response.data),
-        statusCode: response.status
-      }, 'TVMaze API returned non-array response');
-
-      return [];
+      throw new TypeError(
+        `TVMaze API returned ${typeof response.data} instead of a list (status ${response.status})`
+      );
     } catch (error) {
       // Log errors with structured logging for better observability
       this.logger.error({
@@ -101,7 +96,7 @@ export class TvMazeServiceImpl implements TvShowService {
         duration: Date.now() - startTime,
         stack: error instanceof Error ? error.stack : undefined
       }, 'Failed to fetch schedule from TVMaze API');
-      return [];
+      throw error;
     }
   }
 
@@ -266,6 +261,7 @@ export class TvMazeServiceImpl implements TvShowService {
    * Fetch TV shows based on the provided options
    * @param options Options for filtering shows
    * @returns Promise resolving to an array of shows
+   * @throws If every schedule fails; if only one does, the other's shows are still returned
    */
   async fetchShows(options?: Partial<ShowOptions>): Promise<Show[]> {
     // Default options
@@ -294,32 +290,20 @@ export class TvMazeServiceImpl implements TvShowService {
       getWebScheduleUrl(dateString)
     ];
 
-    try {
-      // Fetch all schedules in parallel
-      const schedulePromises = urlsToFetch.map(async url => this.getSchedule(url));
-      const scheduleResults = await Promise.all(schedulePromises);
+    // Fetch all schedules in parallel; getSchedule logs each failure
+    const results = await Promise.allSettled(urlsToFetch.map(async url => this.getSchedule(url)));
+    const schedules = results.filter(result => result.status === 'fulfilled');
 
-      // Transform and combine all schedule results using a functional approach
-      let shows = scheduleResults
-        .flatMap(scheduleResult => transformSchedule(scheduleResult));
-
-      // Deduplicate shows based on unique combination of show ID and episode
-      shows = this.deduplicateShows(shows);
-
-      // Always apply filters - the applyFilters method will handle empty filter arrays
-      shows = this.applyFilters(shows, mergedOptions);
-
-      return shows;
-    } catch (error) {
-      // Log errors with structured logging for better observability
-      this.logger.error({
-        error: String(error),
-        options: mergedOptions,
-        urlsCount: urlsToFetch.length,
-        environment: process.env.NODE_ENV,
-        stack: error instanceof Error ? error.stack : undefined
-      }, 'Failed to fetch TV shows');
-      return [];
+    if (schedules.length === 0) {
+      const reasons = results
+        .filter(result => result.status === 'rejected')
+        .map(({ reason }) => formatError(reason));
+      throw new Error(`Failed to fetch TV schedules: ${reasons.join('; ')}`);
     }
+
+    const shows = schedules.flatMap(({ value }) => transformSchedule(value));
+
+    // Always apply filters - the applyFilters method will handle empty filter arrays
+    return this.applyFilters(this.deduplicateShows(shows), mergedOptions);
   }
 }
