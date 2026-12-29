@@ -31,10 +31,7 @@ export function toStringArray(
 
   // Handle string
   if (typeof value === 'string') {
-    if (value.trim() === '') {
-      return [];
-    }
-    return value.split(separator).map(item => item.trim());
+    return value.trim() === '' ? [] : value.split(separator).map(item => item.trim());
   }
 
   // Handle other types by converting to string

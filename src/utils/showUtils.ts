@@ -47,12 +47,10 @@ export function groupShowsByNetwork(shows: Show[]): NetworkGroups {
  * @returns Comparison result (-1, 0, or 1)
  */
 export function compareEpisodes(a: Show, b: Show): number {
-  // Sort by season first
-  if (a.season !== b.season) {
-    return a.season - b.season;
-  }
-  // Then by episode number
-  return a.number - b.number;
+  // Sort by season first, then by episode number
+  return a.season === b.season
+    ? a.number - b.number
+    : a.season - b.season;
 }
 
 /**
@@ -63,8 +61,8 @@ export function compareEpisodes(a: Show, b: Show): number {
 export function sortShowsByTime(shows: Show[]): Show[] {
   return [...shows].sort((a, b) => {
     // Handle null/undefined airtimes
-    const aTime = a.airtime !== null && a.airtime !== '' ? a.airtime : '';
-    const bTime = b.airtime !== null && b.airtime !== '' ? b.airtime : '';
+    const aTime = a.airtime === null || a.airtime === '' ? '' : a.airtime;
+    const bTime = b.airtime === null || b.airtime === '' ? '' : b.airtime;
     
     // If both shows have airtimes, sort by time
     if (aTime !== '' && bTime !== '') {
@@ -118,24 +116,24 @@ function formatRange(
   const endNumber = end || startNumber;
 
   const seasonString = shouldPadEpisodeNumbers
-    ? seasonNumber.toString().padStart(2, '0')
-    : seasonNumber.toString();
+    ? String(seasonNumber).padStart(2, '0')
+    : String(seasonNumber);
 
   if (startNumber === endNumber) {
     // Single episode
     const episodeString = shouldPadEpisodeNumbers
-      ? startNumber.toString().padStart(2, '0')
-      : startNumber.toString();
+      ? String(startNumber).padStart(2, '0')
+      : String(startNumber);
     return `S${seasonString}E${episodeString}`;
   }
 
   // Episode range with consistent formatting (S01E01-02)
   const startString = shouldPadEpisodeNumbers
-    ? startNumber.toString().padStart(2, '0')
-    : startNumber.toString();
+    ? String(startNumber).padStart(2, '0')
+    : String(startNumber);
   const endString = shouldPadEpisodeNumbers
-    ? endNumber.toString().padStart(2, '0')
-    : endNumber.toString();
+    ? String(endNumber).padStart(2, '0')
+    : String(endNumber);
   return `S${seasonString}E${startString}-${endString}`;
 }
 
@@ -225,12 +223,10 @@ export function sortEpisodesByNumber(shows: Show[]): Show[] {
   }
   
   return [...shows].sort((a, b) => {
-    // First sort by season
-    if (a.season !== b.season) {
-      return (a.season || 0) - (b.season || 0);
-    }
-    // Then by episode number
-    return (a.number || 0) - (b.number || 0);
+    // Sort by season first, then by episode number
+    return a.season === b.season
+      ? (a.number || 0) - (b.number || 0)
+      : (a.season || 0) - (b.season || 0);
   });
 }
 
@@ -266,14 +262,9 @@ export function filterByNetwork(shows: Show[], networks: string[]): Show[] {
     // In our new model, network is a string
     const networkName = show.network;
     
-    // If network name is empty, this show won't match any network filter
-    if (networkName === '') {
-      return false;
-    }
-    
-    // Check if the network name matches any of the networks
-    // This works for both traditional networks and streaming services
-    return networks.some(network => 
+    // An empty network name never matches. Otherwise check it against each network,
+    // which works for both traditional networks and streaming services
+    return networkName !== '' && networks.some(network => 
       networkName.toLowerCase().includes(network.toLowerCase())
     );
   });
@@ -317,13 +308,8 @@ export function filterByLanguage(shows: Show[], languages: string[]): Show[] {
   const lowercaseLanguages = new Set(languages.map(lang => lang.toLowerCase()));
   
   return shows.filter(show => {
-    // If show has no language, skip it
-    if (!hasContent(show.language)) {
-      return false;
-    }
-
-    // Check if the show's language is in the list of languages to include
-    return lowercaseLanguages.has(show.language.toLowerCase());
+    // Keep shows that have a language in the list of languages to include
+    return hasContent(show.language) && lowercaseLanguages.has(show.language.toLowerCase());
   });
 }
 

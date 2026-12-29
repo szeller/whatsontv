@@ -568,7 +568,7 @@ describe('TvMazeServiceImpl', () => {
       
       // Verify that all shows have either English or Spanish language
       const languages = result.map(show => show.language?.toLowerCase()).sort(
-        (a, b) => (a ?? '').localeCompare(b ?? '')
+        (a = '', b = '') => a.localeCompare(b)
       );
       expect(languages).toEqual(['english', 'english', 'spanish']);
     });

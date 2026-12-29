@@ -18,6 +18,8 @@ import { createMockConfigService } from '../../mocks/factories/configServiceFact
 import { MockProcessOutput } from '../../mocks/implementations/mockProcessOutput.js';
 import { describe, expect, test, beforeEach, afterEach } from '@jest/globals';
 
+// ANSI escape character that starts each terminal color code
+const ESC = '\u{1B}';
 const STRANGER_THINGS = 'Stranger Things';
 const BREAKING_BAD = 'Breaking Bad';
 
@@ -164,7 +166,7 @@ describe('Console Output Integration Tests', () => {
     expect(outputLines.some(line => line.toLowerCase().includes('tvmaze'))).toBe(true);
     
     // Verify that ANSI color codes are present in the output (chalk styling)
-    expect(outputLines.some(line => line.includes('\u{1B}['))).toBe(true);
+    expect(outputLines.some(line => line.includes(`${ESC}[`))).toBe(true);
   });
   
   test('should format multiple episodes with consistent styling', async () => {
@@ -209,7 +211,7 @@ describe('Console Output Integration Tests', () => {
       expect(breakingBadLine).toContain('(');
       
       // Verify that ANSI color codes are present (chalk styling)
-      expect(breakingBadLine).toContain('\u{1B}[');
+      expect(breakingBadLine).toContain(`${ESC}[`);
     }
   });
   
@@ -250,7 +252,7 @@ describe('Console Output Integration Tests', () => {
       expect(strangerThingsLine).toContain('(');
       
       // Verify that ANSI color codes are present (chalk styling)
-      expect(strangerThingsLine).toContain('\u{1B}[');
+      expect(strangerThingsLine).toContain(`${ESC}[`);
     }
   });
 });

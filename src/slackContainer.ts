@@ -16,7 +16,9 @@ import type { SlackShowFormatter } from './interfaces/showFormatter.js';
 import type { TvShowService } from './interfaces/tvShowService.js';
 import type { SlackConfig } from './types/configTypes.js';
 
-/** Factory function that creates WebClient instances from Slack config */
+/**
+ * Factory function that creates WebClient instances from Slack config
+ */
 const createWebClient = (config: SlackConfig): WebClient =>
   new WebClient(config.token);
 

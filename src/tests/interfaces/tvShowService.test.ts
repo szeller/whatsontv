@@ -219,8 +219,5 @@ const hasNetwork = (groups: Record<string, Show[]>, network: string): boolean =>
   Object.prototype.hasOwnProperty.call(groups, network);
 
 const getShowsCount = (groups: Record<string, Show[]>, network: string): number => {
-  if (hasNetwork(groups, network)) {
-    return groups[network].length;
-  }
-  return 0;
+  return hasNetwork(groups, network) ? groups[network].length : 0;
 };

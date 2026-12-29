@@ -10,16 +10,24 @@ import { MockOptions } from './types.js';
  * Options for creating a mock output service
  */
 export interface OutputServiceOptions extends MockOptions<OutputService> {
-  /** Error to throw when renderOutput is called */
+  /**
+   * Error to throw when renderOutput is called
+   */
   renderError?: Error;
   
-  /** Custom callback to execute when renderOutput is called */
+  /**
+   * Custom callback to execute when renderOutput is called
+   */
   onRenderOutput?: (shows: Show[]) => void;
   
-  /** Whether to log show information to console in the default implementation */
+  /**
+   * Whether to log show information to console in the default implementation
+   */
   logToConsole?: boolean;
   
-  /** Whether this is a verbose output, showing more details */
+  /**
+   * Whether this is a verbose output, showing more details
+   */
   verbose?: boolean;
 }
 

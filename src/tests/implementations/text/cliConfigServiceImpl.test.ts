@@ -98,7 +98,9 @@ class TestCliConfigService extends CliConfigServiceImpl {
     this.initialize();
   }
 
-  /** Extract a CSV arg value from mockArgs for the given key */
+  /**
+   * Extract a CSV arg value from mockArgs for the given key
+   */
   private getOptionFromArgs<K extends keyof ShowOptions>(
     key: K
   ): ShowOptions[K] | undefined {
@@ -121,14 +123,14 @@ class TestCliConfigService extends CliConfigServiceImpl {
     }
 
     const argumentValue = this.mockArgs[argumentIndex + 1];
-    if (typeof argumentValue === 'string' && argumentValue.length > 0) {
-      return argumentValue.split(',') as unknown as ShowOptions[K];
-    }
-
-    return undefined;
+    return typeof argumentValue === 'string' && argumentValue.length > 0
+      ? argumentValue.split(',') as unknown as ShowOptions[K]
+      : undefined;
   }
 
-  /** Look up a config file value when CLI args don't override it */
+  /**
+   * Look up a config file value when CLI args don't override it
+   */
   private getOptionFromConfig<K extends keyof ShowOptions>(
     key: K
   ): ShowOptions[K] | undefined {
@@ -154,11 +156,9 @@ class TestCliConfigService extends CliConfigServiceImpl {
     }
 
     const isArrayKey = ['types', 'networks', 'genres', 'languages'].includes(key);
-    if (isArrayKey && Array.isArray(configValue)) {
-      return configValue as unknown as ShowOptions[K];
-    }
-
-    return undefined;
+    return isArrayKey && Array.isArray(configValue)
+      ? configValue as unknown as ShowOptions[K]
+      : undefined;
   }
 
   private getFetchMode(): 'network' | 'web' | 'all' {
@@ -308,11 +308,9 @@ class TestCliConfigService extends CliConfigServiceImpl {
   // Override handleConfigError to ensure console.error is called for tests
   protected handleConfigError(error: unknown): void {
     this.errorHandlerCalled = true;
-    if (error instanceof Error) {
-      console.error(`Error loading config: ${error.message}`);
-    } else {
-      console.error(`Unknown error loading config: ${String(error)}`);
-    }
+    console.error(error instanceof Error
+      ? `Error loading config: ${error.message}`
+      : `Unknown error loading config: ${String(error)}`);
   }
   
   // Helper method to check if error handler was called

@@ -98,11 +98,7 @@ export function parseTimeString(timeStr: string): { hours: number; minutes: numb
  */
 export function convertTimeToMinutes(timeStr: string): number {
   const parsedTime = parseTimeString(timeStr);
-  if (parsedTime === null) {
-    return -1;
-  }
-  
-  return parsedTime.hours * 60 + parsedTime.minutes;
+  return parsedTime === null ? -1 : parsedTime.hours * 60 + parsedTime.minutes;
 }
 
 /**
@@ -135,11 +131,7 @@ export function formatTimeWithPeriod(time: string | null | undefined): string {
  * @returns True if the time is valid, false otherwise
  */
 export function isValidTime(time: string | null | undefined): boolean {
-  if (!hasContent(time)) {
-    return false;
-  }
-
-  return parseTimeString(time) !== null;
+  return hasContent(time) && parseTimeString(time) !== null;
 }
 
 /**

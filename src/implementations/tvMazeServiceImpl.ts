@@ -251,10 +251,12 @@ export class TvMazeServiceImpl implements TvShowService {
     for (const show of shows) {
       // Create a unique key using show ID, season, and episode number
       const key = `${show.id}-${show.season}-${show.number}`;
-      if (!seenKeys.has(key)) {
-        seenKeys.add(key);
-        dedupedShows.push(show);
+      if (seenKeys.has(key)) {
+        continue;
       }
+
+      seenKeys.add(key);
+      dedupedShows.push(show);
     }
 
     return dedupedShows;

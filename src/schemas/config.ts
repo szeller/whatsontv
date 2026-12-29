@@ -25,23 +25,41 @@ export const slackConfigSchema = z.object({
  * Used by both CLI and Lambda to control show filtering
  */
 export const showOptionsSchema = z.object({
-  /** Date in YYYY-MM-DD format */
+  /**
+   * Date in YYYY-MM-DD format
+   */
   date: z.string().optional(),
-  /** Country code (e.g., 'US') */
+  /**
+   * Country code (e.g., 'US')
+   */
   country: z.string().optional(),
-  /** Timezone for date calculations (IANA format) */
+  /**
+   * Timezone for date calculations (IANA format)
+   */
   timezone: z.string().optional(),
-  /** Show types to include */
+  /**
+   * Show types to include
+   */
   types: z.array(z.string()).optional(),
-  /** Networks to include */
+  /**
+   * Networks to include
+   */
   networks: z.array(z.string()).optional(),
-  /** Genres to include */
+  /**
+   * Genres to include
+   */
   genres: z.array(z.string()).optional(),
-  /** Languages to include */
+  /**
+   * Languages to include
+   */
   languages: z.array(z.string()).optional(),
-  /** Minimum airtime to include (format: HH:MM, 24-hour format) */
+  /**
+   * Minimum airtime to include (format: HH:MM, 24-hour format)
+   */
   minAirtime: z.string().optional(),
-  /** Show names to exclude (regex patterns or literal strings) */
+  /**
+   * Show names to exclude (regex patterns or literal strings)
+   */
   excludeShowNames: z.array(z.string()).optional()
 });
 

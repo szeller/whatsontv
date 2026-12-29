@@ -126,11 +126,13 @@ describe('stringUtils', () => {
 
     it('should narrow type correctly', () => {
       const array: string[] | null = ['test'];
-      if (hasElements(array)) {
-        // TypeScript should know arr is string[] here
-        expect(array).toHaveLength(1);
-        expect(array[0].toUpperCase()).toBe('TEST');
+      if (!hasElements(array)) {
+        throw new Error('Expected hasElements to accept a non-empty array');
       }
+
+      // TypeScript should know arr is string[] here
+      expect(array).toHaveLength(1);
+      expect(array[0].toUpperCase()).toBe('TEST');
     });
   });
 

@@ -6,8 +6,6 @@ import { injectable } from 'tsyringe';
 import yargs from 'yargs';
 
 import type { CliArgs as CliArguments } from '../../types/cliArgs.js';
-
-type StringOrArray = string | string[] | undefined;
 import { getTodayDate } from '../../utils/dateUtils.js';
 import { getStringValue } from '../../utils/stringUtils.js';
 import {
@@ -69,6 +67,8 @@ export class CliConfigServiceImpl extends BaseConfigServiceImpl {
 
     // Parse the arguments - use parseSync to ensure we get a synchronous result
     const parsedArguments = yargsInstance.parseSync();
+
+    type StringOrArray = string | string[] | undefined;
 
     // Convert to our CliArgs type with proper type handling
     return {

@@ -116,12 +116,10 @@ export function transformScheduleItem(
 export function transformSchedule(
   data: unknown[]
 ): Show[] {
-  if (!Array.isArray(data)) {
-    return [];
-  }
-  
   // Map each item through the transform function and filter out nulls
-  return data
-    .map(item => transformScheduleItem(item))
-    .filter((show): show is Show => show !== null);
+  return Array.isArray(data)
+    ? data
+      .map(item => transformScheduleItem(item))
+      .filter((show): show is Show => show !== null)
+    : [];
 }

@@ -6,7 +6,9 @@ import { MockOptions } from './types.js';
  * Options for creating a mock process output
  */
 export interface ProcessOutputOptions extends MockOptions<ProcessOutput> {
-  /** Whether to capture output for later retrieval */
+  /**
+   * Whether to capture output for later retrieval
+   */
   captureOutput?: boolean;
 }
 

@@ -74,8 +74,8 @@ export const handler = async (
       httpMethod: event.httpMethod,
       path: event.path,
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      headers: event.headers !== undefined && event.headers !== null
-        ? Object.keys(event.headers).length : 0
+      headers: event.headers === undefined || event.headers === null
+        ? 0 : Object.keys(event.headers).length
     }
   }, 'Lambda execution started');
 

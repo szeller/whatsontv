@@ -36,7 +36,7 @@ export function createMockHttpClient(): HttpClient {
     },
     post: async function<T, D = unknown>(
       _url: string,
-      _data?: D,
+      _data: D | undefined,
       _parameters?: Record<string, string>
     ): Promise<HttpResponse<T>> {
       return {

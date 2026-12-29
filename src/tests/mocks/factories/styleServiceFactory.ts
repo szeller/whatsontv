@@ -9,10 +9,14 @@ import { MockOptions } from './types.js';
  * Options for creating a mock style service
  */
 export interface StyleServiceOptions extends MockOptions<StyleService> {
-  /** Whether to return styled text (true) or plain text (false) */
+  /**
+   * Whether to return styled text (true) or plain text (false)
+   */
   styled?: boolean;
 
-  /** Custom style transformations for specific methods */
+  /**
+   * Custom style transformations for specific methods
+   */
   customStyles?: {
     bold?: (text: string) => string;
     dim?: (text: string) => string;

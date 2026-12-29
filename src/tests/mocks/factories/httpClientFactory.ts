@@ -6,25 +6,39 @@ import { MockOptions } from './types.js';
  * Options for creating a mock HTTP client
  */
 export interface HttpClientOptions extends MockOptions<HttpClient> {
-  /** Default response to return for any request */
+  /**
+   * Default response to return for any request
+   */
   defaultResponse?: HttpResponse<unknown>;
   
-  /** Default error to throw for any request */
+  /**
+   * Default error to throw for any request
+   */
   defaultError?: Error;
   
-  /** Predefined GET responses by URL */
+  /**
+   * Predefined GET responses by URL
+   */
   getResponses?: Record<string, HttpResponse<unknown>>;
   
-  /** Predefined GET errors by URL */
+  /**
+   * Predefined GET errors by URL
+   */
   getErrors?: Record<string, Error>;
   
-  /** Predefined POST responses by URL */
+  /**
+   * Predefined POST responses by URL
+   */
   postResponses?: Record<string, HttpResponse<unknown>>;
   
-  /** Predefined POST errors by URL */
+  /**
+   * Predefined POST errors by URL
+   */
   postErrors?: Record<string, Error>;
   
-  /** Fixture files to load as responses (key: URL, value: fixture path) */
+  /**
+   * Fixture files to load as responses (key: URL, value: fixture path)
+   */
   fixtures?: Record<string, { path: string; status?: number }>;
 }
 
@@ -43,7 +57,9 @@ export function createMockHttpClient(options: HttpClientOptions = {}): MockHttpC
   return mockHttpClient;
 }
 
-/** Set up error responses on the mock client */
+/**
+ * Set up error responses on the mock client
+ */
 function configureErrors(client: MockHttpClient, options: HttpClientOptions): void {
   if (options.getErrors) {
     for (const [url, error] of Object.entries(options.getErrors)) {
@@ -60,7 +76,9 @@ function configureErrors(client: MockHttpClient, options: HttpClientOptions): vo
   }
 }
 
-/** Set up success responses on the mock client */
+/**
+ * Set up success responses on the mock client
+ */
 function configureResponses(client: MockHttpClient, options: HttpClientOptions): void {
   if (options.getResponses) {
     for (const [url, response] of Object.entries(options.getResponses)) {
@@ -72,14 +90,14 @@ function configureResponses(client: MockHttpClient, options: HttpClientOptions):
       client.mockPost(url, response);
     }
   }
-  if (options.defaultResponse) {
-    client.setMockResponse(options.defaultResponse);
-  } else {
-    client.setMockResponse({ data: { data: 'default data' }, status: 200, headers: {} });
-  }
+  client.setMockResponse(
+    options.defaultResponse ?? { data: { data: 'default data' }, status: 200, headers: {} }
+  );
 }
 
-/** Load fixtures and apply custom implementations */
+/**
+ * Load fixtures and apply custom implementations
+ */
 function configureFixturesAndOverrides(
   client: MockHttpClient, options: HttpClientOptions
 ): void {

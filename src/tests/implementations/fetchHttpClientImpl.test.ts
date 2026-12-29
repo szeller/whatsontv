@@ -72,11 +72,9 @@ describe('FetchHttpClientImpl', () => {
       });
       
       expect(capturedUrl).toBeDefined();
-      if (capturedUrl) {
-        const parameters = capturedUrl.searchParams;
-        expect(parameters.get('q')).toBe('test');
-        expect(parameters.get('page')).toBe('1');
-      }
+      const parameters = capturedUrl?.searchParams;
+      expect(parameters?.get('q')).toBe('test');
+      expect(parameters?.get('page')).toBe('1');
     });
 
     it('should handle custom headers', async () => {

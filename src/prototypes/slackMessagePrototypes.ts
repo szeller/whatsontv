@@ -59,16 +59,7 @@ function loadSampleShows(): Show[] {
 
 // Group shows by network
 function groupShowsByNetwork(shows: Show[]): Record<string, Show[]> {
-  const groups: Record<string, Show[]> = {};
-  
-  for (const show of shows) {
-    const networkName = show.network;
-    
-    groups[networkName] ??= [];
-    groups[networkName].push(show);
-  }
-  
-  return groups;
+  return Object.groupBy(shows, show => show.network) as Record<string, Show[]>;
 }
 
 // Format episode info

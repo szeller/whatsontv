@@ -28,7 +28,7 @@ export class MockHttpClient implements HttpClient {
   public postMock = jest.fn<
     (
       url: string, 
-      data?: unknown, 
+      data: unknown, 
       parameters?: Record<string, string>
     ) => Promise<HttpResponse<unknown>>
   >();
@@ -215,7 +215,7 @@ export class MockHttpClient implements HttpClient {
    */
   async post<T, D = unknown>(
     url: string,
-    _data?: D,
+    _data: D | undefined,
     _params?: Record<string, string>
   ): Promise<HttpResponse<T>> {
     // Track this request

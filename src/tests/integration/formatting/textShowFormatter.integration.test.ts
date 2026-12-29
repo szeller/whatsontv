@@ -9,6 +9,9 @@ import { TextShowFormatterImpl } from '../../../implementations/text/textShowFor
 import { ChalkStyleServiceImpl } from '../../../implementations/text/chalkStyleServiceImpl.js';
 import { ShowBuilder } from '../../fixtures/helpers/showFixtureBuilder.js';
 
+// ANSI escape character that starts each terminal color code
+const ESC = '\u{1B}';
+
 describe('TextShowFormatter Integration', () => {
   // Set up a real formatter with real style service
   beforeEach(() => {
@@ -41,10 +44,10 @@ describe('TextShowFormatter Integration', () => {
     // The exact expected output with ANSI color codes
     // Note: We're using the actual ANSI codes that Chalk produces
     const expectedOutput = 
-      '\u{1B}[1m21:00   \u{1B}[22m ' + 
-      '\u{1B}[32mGame of Thrones     \u{1B}[39m ' + 
-      '\u{1B}[33mS08E06    \u{1B}[39m ' + 
-      '(\u{1B}[1m\u{1B}[36mHBO\u{1B}[39m\u{1B}[22m, \u{1B}[35mScripted\u{1B}[39m)';
+      `${ESC}[1m21:00   ${ESC}[22m ` + 
+      `${ESC}[32mGame of Thrones     ${ESC}[39m ` + 
+      `${ESC}[33mS08E06    ${ESC}[39m ` + 
+      `(${ESC}[1m${ESC}[36mHBO${ESC}[39m${ESC}[22m, ${ESC}[35mScripted${ESC}[39m)`;
     
     // Verify exact match
     expect(result).toBe(expectedOutput);
@@ -69,10 +72,10 @@ describe('TextShowFormatter Integration', () => {
     
     // The exact expected output with ANSI color codes
     const expectedOutput = 
-      '\u{1B}[1mN/A     \u{1B}[22m ' + 
-      '\u{1B}[32mStranger Things     \u{1B}[39m ' + 
-      '\u{1B}[33mS04E09    \u{1B}[39m ' + 
-      '(\u{1B}[1m\u{1B}[36mNetflix\u{1B}[39m\u{1B}[22m, \u{1B}[35mScripted\u{1B}[39m)';
+      `${ESC}[1mN/A     ${ESC}[22m ` + 
+      `${ESC}[32mStranger Things     ${ESC}[39m ` + 
+      `${ESC}[33mS04E09    ${ESC}[39m ` + 
+      `(${ESC}[1m${ESC}[36mNetflix${ESC}[39m${ESC}[22m, ${ESC}[35mScripted${ESC}[39m)`;
     
     // Verify exact match
     expect(result).toBe(expectedOutput);
@@ -109,10 +112,10 @@ describe('TextShowFormatter Integration', () => {
     
     // The exact expected output with ANSI color codes
     const expectedOutput = [
-      '\u{1B}[1m20:00   \u{1B}[22m ' + 
-      '\u{1B}[32mBreaking Bad        \u{1B}[39m ' + 
-      '\u{1B}[33mS05E07-08 \u{1B}[39m ' + 
-      '(\u{1B}[1m\u{1B}[36mAMC\u{1B}[39m\u{1B}[22m, \u{1B}[35mScripted\u{1B}[39m)'
+      `${ESC}[1m20:00   ${ESC}[22m ` + 
+      `${ESC}[32mBreaking Bad        ${ESC}[39m ` + 
+      `${ESC}[33mS05E07-08 ${ESC}[39m ` + 
+      `(${ESC}[1m${ESC}[36mAMC${ESC}[39m${ESC}[22m, ${ESC}[35mScripted${ESC}[39m)`
     ];
     
     // Verify exact match

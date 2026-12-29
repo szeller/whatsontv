@@ -14,7 +14,7 @@ export class MockLoggerServiceImpl implements LoggerService {
   private recordCall(
     level: LogLevel,
     contextOrMessage: Record<string, unknown> | string,
-    message?: string
+    message = ''
   ): void {
     if (typeof contextOrMessage === 'string') {
       this.calls.push({
@@ -26,7 +26,7 @@ export class MockLoggerServiceImpl implements LoggerService {
     } else {
       this.calls.push({
         level,
-        message: message ?? '',
+        message: message,
         context: contextOrMessage,
         timestamp: new Date()
       });
@@ -78,12 +78,10 @@ export class MockLoggerServiceImpl implements LoggerService {
    * Check if a log call with specific context was made
    */
   hasContext(context: Record<string, unknown>): boolean {
-    return this.calls.some(call => {
-      if (call.context === undefined) {
-        return false;
-      }
-      return Object.keys(context).every(key => call.context?.[key] === context[key]);
-    });
+    return this.calls.some(call =>
+      call.context !== undefined &&
+      Object.keys(context).every(key => call.context?.[key] === context[key])
+    );
   }
 }
 

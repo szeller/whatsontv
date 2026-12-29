@@ -74,10 +74,7 @@ export function formatEpisodeInfo(show: Show | null | undefined): string {
  * @returns True if the show has a valid airtime
  */
 export function hasAirtime(show: Show | null | undefined): boolean {
-  if (!show) {
-    return false;
-  }
-  return isValidTime(show.airtime);
+  return show !== null && show !== undefined && isValidTime(show.airtime);
 }
 
 /**
@@ -86,11 +83,7 @@ export function hasAirtime(show: Show | null | undefined): boolean {
  * @returns True if all shows have no airtime
  */
 export function allShowsHaveNoAirtime(shows: Show[] | null | undefined): boolean {
-  if (!Array.isArray(shows) || shows.length === 0) {
-    return true;
-  }
-  
-  return shows.every(show => !hasAirtime(show));
+  return !Array.isArray(shows) || shows.every(show => !hasAirtime(show));
 }
 
 /**
@@ -162,11 +155,13 @@ export function groupShowsByShowId(shows: Show[] | null | undefined): Record<str
 
   for (const show of shows) {
     // Use optional chaining and nullish coalescing for safe property access
-    const showId = show.id.toString();
-    if (showId !== '') {
-      groups[showId] ??= [];
-      groups[showId].push(show);
+    const showId = String(show.id);
+    if (showId === '') {
+      continue;
     }
+
+    groups[showId] ??= [];
+    groups[showId].push(show);
   }
   
   return groups;

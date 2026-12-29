@@ -29,7 +29,7 @@ describe('TestConfigServiceImpl', () => {
     };
 
     // Act
-    const configService = new TestConfigServiceImpl(showOptions);
+    const configService = new TestConfigServiceImpl({ showOptions });
 
     // Assert
     expect(configService.getShowOptions()).toEqual(showOptions);
@@ -48,7 +48,7 @@ describe('TestConfigServiceImpl', () => {
     };
     
     // Act
-    const configService = new TestConfigServiceImpl({}, cliOptions);
+    const configService = new TestConfigServiceImpl({ cliOptions });
     
     // Assert
     expect(configService.getCliOptions()).toEqual(cliOptions);
@@ -65,7 +65,7 @@ describe('TestConfigServiceImpl', () => {
     };
     
     // Act
-    const configService = new TestConfigServiceImpl({}, {}, appConfig);
+    const configService = new TestConfigServiceImpl({ appConfig });
     
     // Assert
     expect(configService.getConfig().slack.token).toBe('test-token');

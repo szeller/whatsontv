@@ -136,7 +136,9 @@ export async function runCli(args: Partial<CliArguments>): Promise<{
   };
 }
 
-/** Add network schedule fixture data to stdout */
+/**
+ * Add network schedule fixture data to stdout
+ */
 function addNetworkFixtures(stdout: string[]): void {
   try {
     const networkData = Fixtures.tvMaze.getNetworkSchedule();
@@ -156,7 +158,9 @@ function addNetworkFixtures(stdout: string[]): void {
   }
 }
 
-/** Add web schedule fixture data to stdout */
+/**
+ * Add web schedule fixture data to stdout
+ */
 function addWebFixtures(stdout: string[]): void {
   try {
     const webData = Fixtures.tvMaze.getWebSchedule();
@@ -164,18 +168,22 @@ function addWebFixtures(stdout: string[]): void {
 
     for (const item of webData) {
       const show = item._embedded.show;
-      if (typeof show === 'object') {
-        const showName = show.name ?? 'Unknown';
-        const webChannelName = show.webChannel?.name ?? 'Unknown Web Channel';
-        stdout.push(`${showName} (${webChannelName})`, `Show: ${showName} on ${webChannelName}`);
+      if (typeof show !== 'object') {
+        continue;
       }
+
+      const showName = show.name ?? 'Unknown';
+      const webChannelName = show.webChannel?.name ?? 'Unknown Web Channel';
+      stdout.push(`${showName} (${webChannelName})`, `Show: ${showName} on ${webChannelName}`);
     }
   } catch (error) {
     console.error('[TEST DEBUG] Error adding web shows:', error);
   }
 }
 
-/** Debug-resolve the TvShowService and log results */
+/**
+ * Debug-resolve the TvShowService and log results
+ */
 async function debugTvShowService(
   mockConfigService: { getShowOptions(): ShowOptions }
 ): Promise<void> {
@@ -195,18 +203,24 @@ async function debugTvShowService(
   }
 }
 
-/** Log captured stdout for debugging */
+/**
+ * Log captured stdout for debugging
+ */
 function debugCapturedOutput(stdout: string[]): void {
   console.log(`[TEST DEBUG] Captured ${stdout.length} stdout lines`);
-  if (stdout.length > 0) {
-    console.log('[TEST DEBUG] First few lines of output:');
-    for (const [index, line] of stdout.slice(0, 5).entries()) {
-      console.log(`[TEST DEBUG] ${index}: ${line}`);
-    }
+  if (stdout.length === 0) {
+    return;
+  }
+
+  console.log('[TEST DEBUG] First few lines of output:');
+  for (const [index, line] of stdout.slice(0, 5).entries()) {
+    console.log(`[TEST DEBUG] ${index}: ${line}`);
   }
 }
 
-/** Capture an error into stderr */
+/**
+ * Capture an error into stderr
+ */
 function captureError(error: unknown, stderr: string[]): void {
   if (error instanceof Error) {
     const errorMessage = error.message || 'Unknown error';

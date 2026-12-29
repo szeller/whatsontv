@@ -64,12 +64,11 @@ describe('SlackShowFormatterImpl', () => {
       
       // Check if the airtime is included
       expect(result.type).toBe('section');
-      const isSectionResult = isSectionBlock(result);
-      if (isSectionResult === true) {
-        const sectionBlock = result as SlackSectionBlock;
-        expect(sectionBlock.text.type).toBe('mrkdwn');
-        expect(sectionBlock.text.text).toContain('Test Show');
-      }
+      expect(isSectionBlock(result)).toBe(true);
+
+      const sectionBlock = result as SlackSectionBlock;
+      expect(sectionBlock.text.type).toBe('mrkdwn');
+      expect(sectionBlock.text.text).toContain('Test Show');
     });
   });
 
@@ -90,12 +89,11 @@ describe('SlackShowFormatterImpl', () => {
       // Check that the result is a section block with show name
       // In compact format, shows without airtime don't include "(N/A)"
       expect(result.type).toBe('section');
-      const isSectionResult = isSectionBlock(result);
-      if (isSectionResult === true) {
-        const sectionBlock = result as SlackSectionBlock;
-        expect(sectionBlock.text.type).toBe('mrkdwn');
-        expect(sectionBlock.text.text).toContain(TEST_SHOW_NO_AIRTIME);
-      }
+      expect(isSectionBlock(result)).toBe(true);
+
+      const sectionBlock = result as SlackSectionBlock;
+      expect(sectionBlock.text.type).toBe('mrkdwn');
+      expect(sectionBlock.text.text).toContain(TEST_SHOW_NO_AIRTIME);
     });
   });
 
@@ -123,16 +121,13 @@ describe('SlackShowFormatterImpl', () => {
       expect(result).toHaveLength(1);
       
       const block = result[0];
-      const isSection = isSectionBlock(block);
-      expect(isSection).toBe(true);
-      
-      if (isSection === true) {
-        const sectionBlock = block as SlackSectionBlock;
-        expect(sectionBlock.text.type).toBe('mrkdwn');
-        expect(sectionBlock.text.text).toContain('Test Show');
-        // Updated to match the new implementation's format for sequential episodes
-        expect(sectionBlock.text.text).toContain('S01E01-02');
-      }
+      expect(isSectionBlock(block)).toBe(true);
+
+      const sectionBlock = block as SlackSectionBlock;
+      expect(sectionBlock.text.type).toBe('mrkdwn');
+      expect(sectionBlock.text.text).toContain('Test Show');
+      // Updated to match the new implementation's format for sequential episodes
+      expect(sectionBlock.text.text).toContain('S01E01-02');
     });
 
     it('should consolidate sequential episodes from the same season', () => {
@@ -165,18 +160,15 @@ describe('SlackShowFormatterImpl', () => {
       expect(result).toHaveLength(1);
       
       const block = result[0];
-      const isSection = isSectionBlock(block);
-      expect(isSection).toBe(true);
-      
-      if (isSection === true) {
-        const sectionBlock = block as SlackSectionBlock;
-        expect(sectionBlock.text.type).toBe('mrkdwn');
-        expect(sectionBlock.text.text).toContain('Test Show');
-        // Should show consolidated range format
-        expect(sectionBlock.text.text).toContain('S01E01-03');
-        // Should include airtime
-        expect(sectionBlock.text.text).toContain('(8:00 PM)');
-      }
+      expect(isSectionBlock(block)).toBe(true);
+
+      const sectionBlock = block as SlackSectionBlock;
+      expect(sectionBlock.text.type).toBe('mrkdwn');
+      expect(sectionBlock.text.text).toContain('Test Show');
+      // Should show consolidated range format
+      expect(sectionBlock.text.text).toContain('S01E01-03');
+      // Should include airtime
+      expect(sectionBlock.text.text).toContain('(8:00 PM)');
     });
 
     it('should not consolidate non-sequential episodes', () => {
@@ -209,16 +201,13 @@ describe('SlackShowFormatterImpl', () => {
       expect(result).toHaveLength(1);
       
       const block = result[0];
-      const isSection = isSectionBlock(block);
-      expect(isSection).toBe(true);
-      
-      if (isSection === true) {
-        const sectionBlock = block as SlackSectionBlock;
-        // Should show individual episodes, not a range
-        expect(sectionBlock.text.text).toContain('S01E01');
-        expect(sectionBlock.text.text).toContain('S01E03');
-        expect(sectionBlock.text.text).toContain('S01E05');
-      }
+      expect(isSectionBlock(block)).toBe(true);
+
+      const sectionBlock = block as SlackSectionBlock;
+      // Should show individual episodes, not a range
+      expect(sectionBlock.text.text).toContain('S01E01');
+      expect(sectionBlock.text.text).toContain('S01E03');
+      expect(sectionBlock.text.text).toContain('S01E05');
     });
 
     it('should handle empty shows array', () => {
@@ -250,15 +239,11 @@ describe('SlackShowFormatterImpl', () => {
       const contextBlock = result[0];
       expect(contextBlock.type).toBe('context');
 
-      const isContextResult = isContextBlock(contextBlock);
-      if (isContextResult === true) {
-        const contextBlockTyped = contextBlock as SlackContextBlock;
-        const textElement = contextBlockTyped.elements[0];
-        if ('text' in textElement) {
-          expect(textElement.text).toContain(TEST_NETWORK);
-          expect(textElement.text).toContain(':tv:');
-        }
-      }
+      expect(isContextBlock(contextBlock)).toBe(true);
+
+      const { text } = (contextBlock as SlackContextBlock).elements[0] as { text: string };
+      expect(text).toContain(TEST_NETWORK);
+      expect(text).toContain(':tv:');
     });
 
     it('should format a network with shows as single context block', () => {
@@ -285,17 +270,13 @@ describe('SlackShowFormatterImpl', () => {
       const contextBlock = result[0];
       expect(contextBlock.type).toBe('context');
 
-      const isContextResult = isContextBlock(contextBlock);
-      if (isContextResult === true) {
-        const contextBlockTyped = contextBlock as SlackContextBlock;
-        const textElement = contextBlockTyped.elements[0];
-        if ('text' in textElement) {
-          expect(textElement.text).toContain(TEST_NETWORK);
-          expect(textElement.text).toContain('Network Show 1');
-          expect(textElement.text).toContain('Network Show 2');
-          expect(textElement.text).toContain('•'); // Bullet points
-        }
-      }
+      expect(isContextBlock(contextBlock)).toBe(true);
+
+      const { text } = (contextBlock as SlackContextBlock).elements[0] as { text: string };
+      expect(text).toContain(TEST_NETWORK);
+      expect(text).toContain('Network Show 1');
+      expect(text).toContain('Network Show 2');
+      expect(text).toContain('•'); // Bullet points
     });
   });
 

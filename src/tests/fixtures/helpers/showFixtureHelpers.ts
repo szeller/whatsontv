@@ -134,8 +134,8 @@ export function createShowsWithDifferentAirtimes(count: number): Show[] {
     // Create shows with times spread throughout the day
     const hour = Math.floor((24 / count) * _index);
     const minute = 0;
-    const formattedHour = hour.toString().padStart(2, '0');
-    const formattedMinute = minute.toString().padStart(2, '0');
+    const formattedHour = String(hour).padStart(2, '0');
+    const formattedMinute = String(minute).padStart(2, '0');
     
     return createShow({
       name: `Show at ${formattedHour}:${formattedMinute}`,
